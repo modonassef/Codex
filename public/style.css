@@ -151,6 +151,7 @@ dialog p { margin-block:18px }
 #end { margin-top:0; padding:10px 20px }
 meter { width:110px; vertical-align:middle }
 #captions,details[open] { max-height:16rem; overflow:auto; overscroll-behavior:contain }
+.provider-room #captions { max-height:10rem }
 #captions p+p,details p { margin-top:9px }
 #captions strong,summary { color:var(--green) }
 summary { cursor:pointer; font-weight:600 }
@@ -174,6 +175,20 @@ summary { cursor:pointer; font-weight:600 }
 @media(max-width:930px) {
   header .wrap { gap:6px; padding-top:10px }
   nav { order:3; width:100%; justify-content:space-between; gap:6px }
+}
+@media(max-width:900px) {
+  .provider-room { grid-template-columns:minmax(0,1fr); gap:14px }
+  .provider-room .stage {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"preview name name" "controls controls end";
+    gap:10px; padding:12px 14px;
+  }
+  .provider-room .stage .between { grid-area:name }
+  .provider-room .stage .portrait { grid-area:preview; width:44px; margin:0 }
+  .provider-room .stage video { grid-area:preview; width:72px; height:54px }
+  .provider-room #controls { grid-area:controls; flex-direction:row; justify-content:center; gap:8px }
+  .provider-room #controls .btn,.provider-room #end { min-width:44px; min-height:44px; padding:6px 12px }
+  .provider-room #end { grid-area:end }
 }
 @media(max-width:520px) {
   .roles { order:2; width:100% }

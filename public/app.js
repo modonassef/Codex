@@ -198,14 +198,15 @@ function callScreen(s) {
       <a href="#sessions" class="plain">${t('Not now','ليس الآن')}</a></div></div>`;
   }
   return `<div class="stack"><h1>${t('Session room','غرفة الجلسة')}</h1><p>${sharedMic()}</p>
-    <div class="split room"><div class="stack"><section class="stage stack">
+    <div class="split room${pro ? ' provider-room' : ''}"><div class="stack"><section class="stage stack">
       <div class="between"><span>${icon('video')} ${local(p.name)}</span><bdi id="clock"></bdi></div>
       ${portrait(p)}<video muted autoplay playsinline hidden></video>
       <div id="controls" class="stack"></div><button class="btn" id="end">${t('End call','إنهاء المكالمة')}</button></section>
       ${!config.ai ? `<small>${t('Microphone unavailable without an OpenAI key. Play the sample with prepared notes instead.', 'يتطلّب الميكروفون مفتاح OpenAI. شغّل النموذج مع ملاحظات معدّة مسبقًا.')}</small>` : ''}</div>
-      <div class="stack"><section class="card stack"><h3>${t('Live captions','نص المكالمة المباشر')}</h3><div id="captions" role="log" tabindex="0"></div></section>
-      ${pro ? `<section class="card stack"><small>${icon('lock')}${t('Provider only','للمختص فقط')}</small><h2>${t('Live notes','ملاحظات مباشرة')}</h2><div class="stack" id="live" aria-live="polite"></div></section>` :
-        `<small>${icon('lock')}${noNotes()}</small>`}</div></div></div>`;
+      <div class="stack">
+      ${pro ? `<section class="card stack"><small>${icon('lock')}${t('Provider only','للمختص فقط')}</small><h2>${t('Live notes','ملاحظات مباشرة')}</h2><div class="stack" id="live" aria-live="polite"></div></section>` : ''}
+      <section class="card stack"><h3>${t('Live captions','نص المكالمة المباشر')}</h3><div id="captions" role="log" tabindex="0"></div></section>
+      ${pro ? '' : `<small>${icon('lock')}${noNotes()}</small>`}</div></div></div>`;
 }
 function bindCall(s) {
   if (s.status === 'booked') {
