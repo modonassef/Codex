@@ -3,134 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Therapist Notes</title>
+  <meta name="theme-color" content="#fafaf6">
+  <title>Sukoon</title>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#content" data-t="skip"></a>
-  <header>
-    <div class="bar">
-      <button type="button" class="logo" data-view="home"><img src="/icon.svg" alt="" width="36" height="36"><span data-t="name"></span></button>
-      <nav id="nav">
-        <button type="button" data-view="home" data-t="nav.home"></button>
-        <button type="button" data-view="write" data-t="nav.write"></button>
-        <button type="button" data-view="saved"><span data-t="nav.saved"></span> <span id="saved-count"></span></button>
-      </nav>
-      <button type="button" id="language-switch" class="btn ghost" data-t="nav.language"></button>
-    </div>
-  </header>
-  <p id="mode" class="mode" data-t="noKey" hidden></p>
-
-  <div id="content" tabindex="-1">
-    <main id="home">
-      <section class="hero">
-        <div>
-          <h1 data-t="home.title"></h1>
-          <p class="lead" data-t="home.intro"></p>
-          <div class="row">
-            <button type="button" class="btn primary large" data-view="write" data-t="home.start"></button>
-            <button type="button" class="btn large" id="home-example" data-t="home.example"></button>
-          </div>
-        </div>
-        <div class="visual" aria-hidden="true">
-          <div class="card preview">
-            <p class="small" data-t="home.cardRough"></p>
-            <p class="scrap" data-t="home.cardQuote"></p>
-            <div class="ask"><p class="small" data-t="home.cardAsk"></p><p data-t="home.cardQuestion"></p></div>
-            <p class="small" data-t="home.cardNote"></p>
-            <p class="final" data-t="home.cardLine"></p>
-          </div>
-        </div>
-      </section>
-      <section class="steps">
-        <h2 data-t="home.steps"></h2>
-        <ol>
-          <li><h3 data-t="home.step1"></h3><p data-t="home.step1Text"></p></li>
-          <li><h3 data-t="home.step2"></h3><p data-t="home.step2Text"></p></li>
-          <li><h3 data-t="home.step3"></h3><p data-t="home.step3Text"></p></li>
-          <li><h3 data-t="home.step4"></h3><p data-t="home.step4Text"></p></li>
-        </ol>
-      </section>
-    </main>
-
-    <main id="write" hidden>
-      <h1 data-t="write.title"></h1>
-      <p class="lead" data-t="write.intro"></p>
-      <div class="desk">
-        <section class="card rough" aria-labelledby="rough-title">
-          <div class="title-row">
-            <h2 id="rough-title" data-t="write.rough"></h2>
-            <button type="button" id="edit-rough" class="btn small-btn" data-t="write.edit" hidden></button>
-          </div>
-          <div class="fields">
-            <label><span data-t="write.client"></span><input id="client" maxlength="80" dir="auto" autocomplete="off" data-hint="write.clientHint"></label>
-            <label><span data-t="write.date"></span><input id="date" type="date"></label>
-            <label><span data-t="write.language"></span>
-              <select id="language">
-                <option value="same" data-t="write.same"></option>
-                <option value="en">English</option>
-                <option value="ar">العربية</option>
-                <option value="de">Deutsch</option>
-              </select>
-            </label>
-          </div>
-          <textarea id="notes" maxlength="20000" dir="auto" data-label="write.notes" data-hint="write.notesHint"></textarea>
-          <div id="source" class="source" dir="auto" tabindex="0" role="region" data-label="write.sourceLabel" hidden></div>
-          <div id="rough-actions">
-            <button type="button" id="organise" class="btn primary" data-t="write.organise"></button>
-            <div class="row examples"><span data-t="write.tryExample"></span><span id="samples" class="row"></span></div>
-          </div>
-          <p class="hint" data-t="write.privacy"></p>
-        </section>
-
-        <section class="card" aria-labelledby="draft-title">
-          <div class="title-row">
-            <h2 id="draft-title" tabindex="-1" data-t="write.draft"></h2>
-            <span id="draft-kind" class="badge warn" data-t="write.prepared" hidden></span>
-          </div>
-          <p id="status" role="status"></p>
-          <div id="draft-body" hidden>
-            <div id="safety" class="safety" hidden></div>
-            <div id="questions" class="questions" hidden></div>
-            <div id="sections"></div>
-            <div class="approve">
-              <button type="button" id="approve" class="btn primary" data-t="write.approve"></button>
-              <span id="approve-hint"></span>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <main id="saved" hidden>
-      <div class="title-row">
-        <div><h1 data-t="saved.title"></h1><p class="lead" data-t="saved.intro"></p></div>
-        <input id="search" type="search" dir="auto" data-label="saved.search" data-hint="saved.searchHint">
-      </div>
-      <p id="saved-status" role="status"></p>
-      <div id="saved-list"></div>
-    </main>
-  </div>
-
-  <footer>
-    <div class="bar">
-      <p data-t="footer.about"></p>
-      <a href="https://github.com/Mohamed-Abdelhamid675/FadFada" target="_blank" rel="noreferrer" data-t="footer.inspired"></a>
-    </div>
-  </footer>
-
-  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
-    <form method="dialog">
-      <h2 id="confirm-title"></h2>
-      <p id="confirm-text"></p>
-      <div class="row">
-        <button class="btn primary" value="yes" id="confirm-yes"></button>
-        <button class="btn" value="no" id="confirm-no"></button>
-      </div>
-    </form>
-  </dialog>
+  <header></header>
+  <main tabindex="-1"></main>
+  <footer></footer>
+  <dialog aria-labelledby="dialog-title"></dialog>
   <template id="landscape">
     <svg class="landscape" viewBox="0 0 740 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
