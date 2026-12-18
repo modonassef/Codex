@@ -1,17 +1,16 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import OpenAI from "openai";
-import { attachSources, DRAFT_SCHEMA, instructions, isLanguage, SECTIONS } from "./lib/draft.js";
-import { SAMPLES } from "./lib/samples.js";
-import { createStore } from "./lib/store.js";
+import { UserError } from "./lib/errors.js";
+import { openSessions } from "./lib/sessions.js";
 
-const MAX_NOTES = 20_000;
+const MAX_JSON = 200_000;
+const MAX_AUDIO = 5_000_000;
 const FILES = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/i18n.js": ["i18n.js", "text/javascript; charset=utf-8"],
+  "/recorder.js": ["recorder.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/icon.svg": ["icon.svg", "image/svg+xml"],
   ...Object.fromEntries(
@@ -19,106 +18,61 @@ const FILES = {
   ),
 };
 
-class UserError extends Error {
-  constructor(status, code, message) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-async function readJson(req) {
-  if (!req.headers["content-type"]?.startsWith("application/json")) throw new UserError(415, "bad_request", "Send JSON.");
+async function readBody(req, limit) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 200_000) throw new UserError(413, "too_long", "That note is too long.");
+    if (size > limit) throw new UserError(413, "too_long", "That is too long.");
     chunks.push(chunk);
   }
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req) {
+  if (!req.headers["content-type"]?.startsWith("application/json")) throw new UserError(415, "bad_request", "The request wasn't valid.");
+  const raw = await readBody(req, MAX_JSON);
   try {
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const body = JSON.parse(raw.toString("utf8"));
     if (body && typeof body === "object") return body;
   } catch {}
   throw new UserError(400, "bad_request", "The request wasn't valid.");
 }
 
-function explainApiError(error) {
-  if (error instanceof UserError) return error;
-  if (error instanceof OpenAI.APIConnectionError) return new UserError(502, "offline", "Couldn't reach OpenAI. Check the internet connection and try again.");
-  if (error.status === 401) return new UserError(502, "bad_key", "OpenAI rejected the API key. Check OPENAI_API_KEY in .env and restart the app.");
-  if (error.status === 429) return new UserError(502, "rate_limit", "OpenAI's rate limit was reached or the account has no credits left.");
-  if (error.status === 403 || error.status === 404) return new UserError(502, "model_access", "This API key can't use the selected model. Check OPENAI_MODEL in .env.");
-  return new UserError(502, "ai_failed", "OpenAI couldn't create the draft. Your notes are still here, so you can try again.");
-}
-
-async function askModel(openai, model, notes, language) {
-  let response;
-  try {
-    response = await openai.responses.create({
-      model,
-      store: false,
-      instructions: instructions(language),
-      input: notes,
-      max_output_tokens: 10_000,
-      text: { format: { type: "json_schema", name: "session_note", strict: true, schema: DRAFT_SCHEMA } },
-    });
-  } catch (error) {
-    console.error(`OpenAI request failed: ${error.status ?? error.name}`);
-    throw explainApiError(error);
-  }
-  const refused = response.output?.some((part) => part.content?.some((content) => content.type === "refusal"));
-  if (refused) throw new UserError(502, "refused", "The model declined to organise these notes. Nothing was drafted.");
-  try {
-    if (response.status === "completed") return JSON.parse(response.output_text);
-  } catch {}
-  throw new UserError(502, "incomplete", "The draft came back incomplete. Your notes are still here, so you can try again.");
-}
-
-function checkNote(body) {
-  const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-  const client = text(body.client, 80);
-  const date = text(body.date, 10);
-  if (!client) throw new UserError(400, "no_client", "Add a client code first.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new UserError(400, "no_date", "Choose the session date.");
-  const sections = {};
-  for (const name of SECTIONS) {
-    const lines = Array.isArray(body.sections?.[name]) ? body.sections[name] : [];
-    sections[name] = lines.slice(0, 100).map((line) => text(line, 4000)).filter(Boolean);
-  }
-  if (!SECTIONS.some((name) => sections[name].length)) throw new UserError(400, "empty_note", "The note is empty.");
-  return { id: randomUUID(), client, date, sections, approvedAt: new Date().toISOString() };
-}
-
-export function createApp({ apiKey, baseURL, model = "gpt-6.2-sol", dataFile }) {
-  const openai = apiKey ? new OpenAI({ apiKey, baseURL, timeout: 60_000, maxRetries: 1 }) : null;
-  const store = createStore(dataFile);
+export async function createApp({ apiKey, baseURL, model = "gpt-6.2-sol", transcribeModel = "gpt-transcribe", dataFile }) {
+  const sessions = await openSessions({ apiKey, baseURL, model, transcribeModel, dataFile });
 
   async function route(req, path) {
-    if (req.method === "GET" && path === "/api/config") {
-      return { ai: Boolean(openai), model, samples: SAMPLES.map(({ id, text }) => ({ id, text })) };
+    const [, api, ...parts] = path.split("/");
+    const area = parts[0] === "provider" ? parts.shift() : "patient";
+    const [what, id, action] = parts;
+    const name = `${req.method} ${area} ${what}${id ? "/:id" : ""}${action ? `/${action}` : ""}`;
+    if (api !== "api" || parts.length > 3) throw new UserError(404, "not_found", "Not found.");
+    switch (name) {
+      case "GET patient config": return { ai: sessions.ai };
+      case "GET patient providers": return sessions.providers();
+      case "GET patient sessions": return sessions.patientList();
+      case "POST patient sessions": return sessions.book(await readJson(req));
+      case "POST patient sessions/:id/begin": return sessions.begin(id, await readJson(req));
+      case "POST patient sessions/:id/sample": return sessions.playSample(id, await readJson(req));
+      case "POST patient sessions/:id/tasks": return sessions.tick(id, await readJson(req));
+      case "POST patient sessions/:id/end":
+        await readJson(req);
+        return sessions.end(id);
+      case "POST patient sessions/:id/audio": {
+        const type = req.headers["content-type"]?.split(";")[0] ?? "";
+        // Only audio types: a plain form from another website must not get in here.
+        if (!type.startsWith("audio/")) throw new UserError(415, "bad_request", "The request wasn't valid.");
+        return sessions.hear(id, type, await readBody(req, MAX_AUDIO));
+      }
+      case "GET provider sessions": return sessions.providerList();
+      case "GET provider sessions/:id": return sessions.providerSession(id);
+      case "POST provider sessions/:id/approve": return sessions.approve(id, await readJson(req));
+      case "POST provider sessions/:id/draft":
+        await readJson(req);
+        return sessions.redraft(id);
+      default: throw new UserError(404, "not_found", "Not found.");
     }
-    if (req.method === "POST" && path === "/api/draft") {
-      const { notes, language = "same" } = await readJson(req);
-      if (typeof notes !== "string" || !notes.trim()) throw new UserError(400, "empty_note", "Write some notes first.");
-      if (notes.length > MAX_NOTES) throw new UserError(413, "too_long", "Those notes are too long. Keep them under 20,000 characters.");
-      if (!isLanguage(language)) throw new UserError(400, "bad_request", "Choose a language from the list.");
-      if (openai) return { ...attachSources(notes, await askModel(openai, model, notes, language)), prepared: false };
-      const sample = SAMPLES.find(({ text }) => text.trim() === notes.trim());
-      if (!sample) throw new UserError(503, "no_key", "No OpenAI API key is set, so only the unchanged examples work. Add OPENAI_API_KEY to .env and restart.");
-      return { ...attachSources(notes, sample.draft), prepared: true };
-    }
-    if (req.method === "GET" && path === "/api/notes") return store.list();
-    if (req.method === "POST" && path === "/api/notes") {
-      const note = checkNote(await readJson(req));
-      await store.add(note);
-      return note;
-    }
-    if (req.method === "DELETE" && path.startsWith("/api/notes/")) {
-      await store.remove(path.slice("/api/notes/".length));
-      return { ok: true };
-    }
-    throw new UserError(404, "not_found", "Not found.");
   }
 
   return createServer(async (req, res) => {
@@ -142,8 +96,8 @@ export function createApp({ apiKey, baseURL, model = "gpt-6.2-sol", dataFile }) 
       }
       send(200, JSON.stringify(await route(req, path)));
     } catch (error) {
-      if (!(error instanceof UserError)) console.error(error);
       const known = error instanceof UserError;
+      if (!known) console.error(error);
       send(known ? error.status : 500, JSON.stringify({ code: known ? error.code : "internal", error: known ? error.message : "Something went wrong in the app." }));
     }
   });
@@ -151,10 +105,11 @@ export function createApp({ apiKey, baseURL, model = "gpt-6.2-sol", dataFile }) 
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 4173;
-  const app = createApp({
+  const app = await createApp({
     apiKey: process.env.OPENAI_API_KEY?.trim(),
     model: process.env.OPENAI_MODEL?.trim() || undefined,
-    dataFile: fileURLToPath(new URL("./data/notes.json", import.meta.url)),
+    transcribeModel: process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || undefined,
+    dataFile: fileURLToPath(new URL("./data/sessions.json", import.meta.url)),
   });
-  app.listen(port, "127.0.0.1", () => console.log(`Therapist Notes: http://localhost:${port}`));
+  app.listen(port, "127.0.0.1", () => console.log(`Sukoon: http://localhost:${port}`));
 }

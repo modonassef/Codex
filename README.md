@@ -1,52 +1,66 @@
-# Therapist Notes
+# Sukoon
 
-*ملاحظات المعالج*
+*سكون*
 
-Turns a therapist's rough session notes into a structured draft that they check, edit and approve.
+Find a therapist or life coach online, talk to them, and keep what matters. With the patient's permission, AI takes notes during the call. The provider checks and approves them before the patient sees anything.
 
-**Status:** hackathon prototype. Use made-up clients only.
+**Why:** patients forget much of a session soon after it ends, including which exercises to do and what was said about their medicine.
 
-## What it does
+> This is a hackathon demo. All people and calls are made up. Don't use it with real patients.
 
-1. Paste rough notes. Fragments are fine.
-2. The app sorts them into what the client said, your observations, your assessment, medication, and exercises and next steps.
-3. Every line links to the words it came from. The server checks that those words are really in the notes, and lines without a source must be edited or removed before approval.
-4. Anything unclear becomes a question instead of a guess.
-5. You edit, approve and save. Approved notes are locked and can be searched.
-6. The client summary shows a simpler version without your private observations. You can copy it; the app never sends it.
+## How it works
 
-The whole app works in English and Arabic, including right-to-left layout. Drafts can also be written in German.
+1. **Find and book.** Filter by therapist or coach, topic and language, then choose a time.
+2. **Agree.** The call starts only after the patient agrees to AI notes.
+3. **Talk.** Key points, medicine and exercises appear live for the provider.
+4. **Check.** Every line shows the words it came from. If something was unclear, such as a dose, the app asks the provider instead of guessing.
+5. **Approve.** The provider edits the notes and sends them. They are locked after that.
+6. **Remember.** The patient gets a short summary and ticks off the exercises.
 
-Words about self-harm, harm to others or abuse are shown at the top. The app does not judge risk and may miss things.
+The whole app works in English and Arabic, including right-to-left layout.
 
 ## Run it
 
-Needs Node.js 22.9 or newer.
+You need [Node.js](https://nodejs.org) 22.9 or newer.
 
-1. Run `npm install`.
-2. Copy `.env.example` to `.env` and add your OpenAI API key.
-3. Run `npm start` and open http://localhost:4173.
+```
+npm install
+npm start
+```
 
-Without a key, the three built-in examples still work with prepared drafts. They are labelled as such.
+Then open http://localhost:4173.
 
-Run the tests with `npm test`. They use a fake OpenAI server, so they need no key and cost nothing.
+Without an OpenAI key you can play the sample calls with prepared notes. For real AI notes and the microphone, copy `.env.example` to `.env`, add your key and restart the app. Never commit `.env`.
 
-## How it's built
+## Show it
 
-- `server.js`: local web server and the OpenAI Responses API call (`gpt-6.2-sol` by default)
-- `lib/draft.js`: instructions, output format and source checking
-- `lib/samples.js`: the three made-up examples
-- `lib/store.js`: saves approved notes to `data/notes.json`
-- `public/`: the page, with all texts in `public/i18n.js`
+1. Open the app in two windows side by side: one in the Patient view, one in the Provider view.
+2. As the patient, book a session, agree to the notes and join.
+3. Choose **Play sample call**, or **Use microphone** and act out a short session.
+4. Watch the notes appear in the provider window, then end the call.
+5. As the provider, answer the open questions and approve.
+6. The summary appears in the patient window.
 
-## Privacy
+## How OpenAI is used
 
-- Rough notes are sent to OpenAI to create the draft. The request turns off response storage, but OpenAI may still keep abuse-monitoring logs.
-- The client code and approved notes stay on this computer. They are not encrypted, and there is no login.
-- Never commit real notes, recordings, exports, databases or API keys.
-- This is not ready for real client data. That would need legal and security review, including GDPR.
+- `gpt-transcribe` turns short pieces of the call into text. The app doesn't store the audio.
+- `gpt-6.2-sol` turns the transcript into structured notes. Each note must come with an exact quote, and the server checks that the quote was really said.
+
+## What this demo doesn't do yet
+
+- **Connect two devices.** Both people speak into one shared microphone.
+- **Sign-in.** Anyone using this computer can switch between the patient and provider views.
+- **Encrypted storage.** Sessions are saved as plain text in `data/sessions.json`. Real health data would also need a data protection review and agreements with every service involved.
+- **Judge risk.** The app points out some worrying sentences to the provider but may miss others.
+
+## For developers
+
+- `server.js`: web server and routes, described in [API.md](API.md)
+- `lib/`: booking and calls, AI instructions and quote checks, providers, sample calls
+- `public/`: the pages, texts and microphone recorder
+- `npm test`: tests that need no key and make no paid requests
 
 ## Credits
 
-- The visual style, the Arabic and English setup, the locked notes and the separate client view are inspired by [FadFada](https://github.com/Mohamed-Abdelhamid675/FadFada) by Mohamed Abdelhamid. The code here was written separately.
+- Inspired by [FadFada](https://github.com/Mohamed-Abdelhamid675/FadFada) by Mohamed Abdelhamid. The code here was written separately.
 - Font: IBM Plex Sans Arabic, under the SIL Open Font License (`public/fonts/LICENSE.txt`).

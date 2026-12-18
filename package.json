@@ -1,8 +1,8 @@
 {
-  "name": "therapist-notes",
+  "name": "sukoon",
   "version": "0.1.0",
   "private": true,
-  "description": "Turns a therapist's rough notes into a structured draft they check, edit and approve.",
+  "description": "Book an online therapist or coach and get AI session notes the provider has approved.",
   "type": "module",
   "engines": {
     "node": ">=22.9"
