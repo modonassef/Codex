@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data that could contain client information
+/data/
+/exports/
+/recordings/
+*.db
+*.sqlite
+*.sqlite3
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+.venv/
+__pycache__/
+
+# Logs, editors and system files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
