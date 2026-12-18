@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { checkDraft, findQuote, SECTIONS } from "../lib/draft.js";
 import { preparedDraft, SAMPLE_CALLS } from "../lib/samples.js";
-import { AR } from "../public/i18n.js";
+import { DE } from "../public/i18n.js";
 import { createApp } from "../server.js";
 
 const dir = await mkdtemp(join(tmpdir(), "sukoon-"));
@@ -85,7 +85,7 @@ test("findQuote ignores case, spacing and curly quotes, but rejects invented quo
 
 test("every prepared note in the sample calls quotes words from that call", () => {
   for (const type of ["therapist", "coach"]) {
-    for (const locale of ["en", "ar"]) {
+    for (const locale of ["en", "de"]) {
       const call = SAMPLE_CALLS[type][locale];
       const { sections } = checkDraft(call.lines, preparedDraft(call, call.lines.length));
       for (const name of SECTIONS) for (const line of sections[name]) assert.ok(line.heard, `${type} ${locale}: ${line.text}`);
@@ -178,7 +178,7 @@ test("AI problems are shown, and the provider can still write and approve a note
   const api = await fakeOpenAI({ status: 401 });
   const url = await startApp({ apiKey: "test", baseURL: api.url });
   const id = await joinCall(url, "sami");
-  await post(`${url}/api/sessions/${id}/sample`, { locale: "ar" });
+  await post(`${url}/api/sessions/${id}/sample`, { locale: "de" });
   const session = await ready(url, id);
   assert.equal(session.problem.code, "bad_key");
   assert.equal(session.notes, null);
@@ -204,11 +204,11 @@ test("unknown addresses and other websites are refused", async () => {
   assert.equal(form.status, 415);
 });
 
-test("every server error has an Arabic text", async () => {
+test("every server error has a German text", async () => {
   const lib = new URL("../lib/", import.meta.url);
   const sources = [new URL("../server.js", import.meta.url), ...(await readdir(lib)).map((name) => new URL(name, lib))];
   for (const source of sources) {
-    for (const [, code] of (await readFile(source, "utf8")).matchAll(/new UserError\(\d+, "(\w+)"/g)) assert.ok(AR.errors[code], code);
+    for (const [, code] of (await readFile(source, "utf8")).matchAll(/new UserError\(\d+, "(\w+)"/g)) assert.ok(DE.errors[code], code);
   }
-  for (const code of ["internal", "stopped", "mic_blocked", "mic_missing"]) assert.ok(AR.errors[code], code);
+  for (const code of ["internal", "stopped", "mic_blocked", "mic_missing"]) assert.ok(DE.errors[code], code);
 });

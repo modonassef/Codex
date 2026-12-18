@@ -1,7 +1,7 @@
 # API
 
 The server runs on `http://localhost:4173` and serves `public/`. All bodies are JSON unless noted.
-Errors are `{ "code": "...", "error": "English text" }` with a 4xx or 5xx status. Arabic texts per code are in `AR.errors` in `public/i18n.js`.
+Errors are `{ "code": "...", "error": "English text" }` with a 4xx or 5xx status. German texts per code are in `DE.errors` in `public/i18n.js`.
 
 There are no accounts in this demo. The patient routes never return a draft, transcript or note that the provider has not approved.
 
@@ -12,8 +12,8 @@ There are no accounts in this demo. The patient routes never return a draft, tra
 
 ### `GET /api/providers`
 ```json
-[{ "id": "nour", "type": "therapist", "languages": ["ar", "en"], "topics": ["anxiety"],
-   "name": ["en", "ar"], "title": ["en", "ar"], "bio": ["en", "ar"],
+[{ "id": "nour", "type": "therapist", "languages": ["de", "en"], "topics": ["anxiety"],
+   "name": ["en", "de"], "title": ["en", "de"], "bio": ["en", "de"],
    "slots": ["2026-12-19T09:00:00.000Z"] }]
 ```
 `slots` are the free start times.
@@ -40,7 +40,7 @@ A patient session:
 | Route | Body | Returns |
 |---|---|---|
 | `POST /api/sessions/:id/audio` | raw audio (`audio/webm` or `audio/mp4`) | `{ text }`, the words heard (may be empty). Use `recorder.js`, not this route |
-| `POST /api/sessions/:id/sample` | `{ locale: "en" or "ar" }` | `{ line: { speaker: "patient" or "provider", text }, done }`. Adds the next line of a scripted sample call. `line` is `null` once it is finished |
+| `POST /api/sessions/:id/sample` | `{ locale: "en" or "de" }` | `{ line: { speaker: "patient" or "provider", text }, done }`. Adds the next line of a scripted sample call. `line` is `null` once it is finished |
 
 ### `public/recorder.js` (written by Claude)
 ```js

@@ -1,6 +1,6 @@
 # Sukoon
 
-*سكون*
+*Sukoon (سكون) is Arabic for calm.*
 
 Find a therapist or life coach online, talk to them, and keep what matters. With the patient's permission, AI takes notes during the call. The provider checks and approves them before the patient sees anything.
 
@@ -17,7 +17,7 @@ Find a therapist or life coach online, talk to them, and keep what matters. With
 5. **Approve.** The provider edits the notes and sends them. They are locked after that.
 6. **Remember.** The patient gets a short summary and ticks off the exercises.
 
-The whole app works in English and Arabic, including right-to-left layout.
+The whole app works in English and German. The AI notes follow the language spoken in the call.
 
 ## Run it
 

@@ -20,9 +20,7 @@ button { background:none; padding:0; border:0 }
 a,button,.round { transition:background .18s,color .18s,box-shadow .18s,border-color .18s }
 :disabled { cursor:not-allowed; opacity:.45 }
 .icon { width:1.2em; height:1.2em; stroke:currentColor; stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; flex:none }
-[dir=rtl] .arrow { transform:scaleX(-1) }
 .back .arrow { transform:scaleX(-1) }
-[dir=rtl] .back .arrow { transform:none }
 .row,.between,nav,.plain,.btn,.brand,small,.round { display:flex; align-items:center; gap:12px }
 .row,.between { flex-wrap:wrap }
 .between { justify-content:space-between }
@@ -70,8 +68,6 @@ select,textarea { width:100%; background:white; display:block; padding:11px 14px
 .split { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,76px); align-items:start }
 .intro .portrait { width:134px }
 .intro p { max-width:42ch; font-size:1.14rem }
-[dir=rtl] .landscape { transform:scaleX(-1) }
-[dir=rtl] :is(h1,h2,.brand,em) { font-family:Plex,sans-serif; font-weight:600; font-style:normal; line-height:1.35; letter-spacing:0 }
 @media(max-width:1000px) {
   .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .landscape { width:58% }

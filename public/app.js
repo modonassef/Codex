@@ -1,19 +1,19 @@
-import { api, EN, AR } from './i18n.js';
+import { api, EN, DE } from './i18n.js';
 import { startRecorder } from './recorder.js';
 
 const $ = selector => document.querySelector(selector);
 const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-let ar = navigator.language.startsWith('ar');
-const t = (en, arabic) => ar ? arabic : en;
+let de = navigator.language.startsWith('de');
+const t = (english, german) => de ? german : english;
 const local = pair => esc(t(...pair));
 const labels = {
-  patient: ['Patient','المريض'], provider: ['Provider','المختص'], appointments: ['My appointments','مواعيدي'],
-  booked: ['Booked','محجوزة'], live: ['In call','المكالمة جارية'], review: ['Waiting for approval','بانتظار الاعتماد'], approved: ['Approved','معتمدة'],
-  home: ['Home', 'الرئيسية'], find: ['Find a provider', 'البحث عن مختص'], sessions: ['My sessions', 'جلساتي'],
-  therapist: ['Therapist', 'معالج نفسي'], coach: ['Life coach', 'مدرّب حياة'],
-  en: ['English', 'الإنجليزية'], ar: ['Arabic', 'العربية'], fr: ['French', 'الفرنسية'],
-  anxiety: ['Anxiety', 'القلق'], sleep: ['Sleep', 'النوم'], work: ['Work stress', 'ضغوط العمل'],
-  confidence: ['Confidence', 'الثقة بالنفس'], relationships: ['Relationships', 'العلاقات'], stress: ['Stress', 'التوتر'],
+  patient: ['Patient','Patient:in'], provider: ['Provider','Fachperson'], appointments: ['My appointments','Meine Termine'],
+  booked: ['Booked','Gebucht'], live: ['In call','Im Gespräch'], review: ['Waiting for approval','Wartet auf Freigabe'], approved: ['Approved','Freigegeben'],
+  home: ['Home', 'Start'], find: ['Find a provider', 'Fachperson finden'], sessions: ['My sessions', 'Meine Sitzungen'],
+  therapist: ['Therapist', 'Therapeut:in'], coach: ['Life coach', 'Life-Coach'],
+  en: ['English', 'Englisch'], de: ['German', 'Deutsch'], fr: ['French', 'Französisch'],
+  anxiety: ['Anxiety', 'Angst'], sleep: ['Sleep', 'Schlaf'], work: ['Work stress', 'Arbeitsstress'],
+  confidence: ['Confidence', 'Selbstvertrauen'], relationships: ['Relationships', 'Beziehungen'], stress: ['Stress', 'Stress'],
 };
 const label = key => Object.hasOwn(labels,key) ? local(labels[key]) : esc(key);
 const paths = {
@@ -55,7 +55,7 @@ function portrait(person) {
     ${[1,4,5].includes(n) ? '<g fill="none" stroke="#4c342e" stroke-width="1.5"><circle cx="41" cy="45" r="7"/><circle cx="59" cy="45" r="7"/><path d="M48 44h4"/></g>' : ''}
   </svg>`;
 }
-const languages = p => `${icon('globe')}${p.languages.map(label).join(t(', ', '، '))}`;
+const languages = p => `${icon('globe')}${p.languages.map(label).join(', ')}`;
 const tags = p => `<div class="row tags">${p.topics.map(k => `<span>${label(k)}</span>`).join('')}</div>`;
 function cards(list) {
   return `<div class="grid">${list.map(p => `<a href="#profile/${routeId(p.id)}" class="card person">
@@ -65,32 +65,32 @@ function cards(list) {
 }
 function home() {
   return `<section class="hero">${$('#landscape').innerHTML}
-    <div class="copy"><h1>${t('Be present.<br><em>Keep what matters.</em>', 'عِش اللحظة.<br><em>واحتفظ بما يهمّك.</em>')}</h1>
-    <p>${t('Meet a therapist or life coach online. With your permission, AI takes notes and your provider reviews them before you see them.', 'قابل معالجًا نفسيًا أو مدرّب حياة عبر الإنترنت. بإذنك، يدوّن الذكاء الاصطناعي الملاحظات ويراجعها المختص قبل أن تصلك.')}</p>
+    <div class="copy"><h1>${t('Be present.<br><em>Keep what matters.</em>', 'Ganz im Gespräch.<br><em>Das Wichtige bleibt.</em>')}</h1>
+    <p>${t('Meet a therapist or life coach online. With your permission, AI takes notes and your provider reviews them before you see them.', 'Sprechen Sie online mit einer Therapeutin, einem Therapeuten oder Life-Coach. Mit Ihrer Zustimmung schreibt die KI mit. Ihre Fachperson prüft die Notizen, bevor Sie sie sehen.')}</p>
     ${link('find', label('find'))}</div></section>
-    <div class="between section"><h2>${t('Meet our providers', 'تعرّف على مختصّينا')}</h2>${link('find',t('View all', 'عرض الكل'),'plain')}</div>
+    <div class="between section"><h2>${t('Meet our providers', 'Unsere Fachpersonen')}</h2>${link('find',t('View all', 'Alle anzeigen'),'plain')}</div>
     ${cards(people.slice(0,3))}`;
 }
 function directory() {
-  const select = (key, name, items) => `<label>${name}<select id="${key}"><option value="">${t('All','الكل')}</option>${[...new Set(items)].map(value => `<option value="${esc(value)}" ${filters[key] === value ? 'selected' : ''}>${label(value)}</option>`).join('')}</select></label>`;
+  const select = (key, name, items) => `<label>${name}<select id="${key}"><option value="">${t('All','Alle')}</option>${[...new Set(items)].map(value => `<option value="${esc(value)}" ${filters[key] === value ? 'selected' : ''}>${label(value)}</option>`).join('')}</select></label>`;
   return `<h1>${label('find')}</h1><div class="filters">
-    ${select('type',t('Provider type','نوع المختص'),['therapist','coach'])}
-    ${select('topic',t('Topic','الموضوع'),people.flatMap(p => p.topics))}
-    ${select('language',t('Language','اللغة'),people.flatMap(p => p.languages))}
-    <button id="reset" class="plain">${t('Clear filters','مسح الفلاتر')}</button>
+    ${select('type',t('Provider type','Art der Begleitung'),['therapist','coach'])}
+    ${select('topic',t('Topic','Thema'),people.flatMap(p => p.topics))}
+    ${select('language',t('Language','Sprache'),people.flatMap(p => p.languages))}
+    <button id="reset" class="plain">${t('Clear filters','Filter zurücksetzen')}</button>
   </div><div id="results" aria-live="polite"></div>`;
 }
 function results() {
   const {type,topic,language} = filters;
   const list = people.filter(p => (!type || p.type === type) && (!topic || p.topics.includes(topic)) && (!language || p.languages.includes(language)));
-  $('#results').innerHTML = list.length ? cards(list) : `<p class="card">${t('No matches. Try a different topic or language.', 'لا توجد نتائج. جرّب موضوعًا أو لغة أخرى.')}</p>`;
+  $('#results').innerHTML = list.length ? cards(list) : `<p class="card">${t('No matches. Try a different topic or language.', 'Keine Treffer. Versuchen Sie ein anderes Thema oder eine andere Sprache.')}</p>`;
 }
 function profile(p) {
   return `<a class="plain back" href="#find">${icon('arrow')}${label('find')}</a>
     <div class="split"><section class="stack intro">${portrait(p)}<h1>${local(p.name)}</h1><strong>${local(p.title)}</strong>
     <p>${local(p.bio)}</p>${tags(p)}<small>${languages(p)}</small></section>${booking(p)}</div>`;
 }
-const format = (date, options) => new Date(date).toLocaleString(t('en-US','ar-EG'), options);
+const format = (date, options) => new Date(date).toLocaleString(t('en-US','de-AT'), options);
 const clock = date => format(date, {hour:'numeric', minute:'2-digit'});
 const dateTime = date => `${format(date,{weekday:'short',month:'short',day:'numeric'})} · ${clock(date)}`;
 const dayKey = date => new Date(date).toDateString();
@@ -99,15 +99,15 @@ let selectedDay, slot;
 function booking(p) {
   const available = p.slots;
   const days = [...new Map(available.map(date => [dayKey(date), date])).values()];
-  if (!days.length) return `<p class="card">${t('No openings this week.', 'لا توجد مواعيد هذا الأسبوع.')}</p>`;
+  if (!days.length) return `<p class="card">${t('No openings this week.', 'Diese Woche sind keine Termine frei.')}</p>`;
   if (!days.some(date => dayKey(date) === selectedDay)) selectedDay = dayKey(days[0]);
   if (!available.includes(slot)) slot = null;
-  return `<section class="card stack booking"><h2>${t('Book a session','احجز جلسة')}</h2>
-    <small>${icon('video')}${t('50 min · Demo · Your local time','٥٠ دقيقة · تجربة · بتوقيتك المحلي')}</small>
+  return `<section class="card stack booking"><h2>${t('Book a session','Sitzung buchen')}</h2>
+    <small>${icon('video')}${t('50 min · Demo · Your local time','50 Min. · Demo · Ihre Ortszeit')}</small>
     <div class="days">${days.map(date => `<button data-day="${esc(date)}" aria-pressed="${dayKey(date) === selectedDay}">${format(date,{weekday:'short'})}<b>${format(date,{day:'numeric'})}</b></button>`).join('')}</div>
     <div class="row">${available.filter(date => dayKey(date) === selectedDay).map(date => `<button class="time" data-time="${esc(date)}" aria-pressed="${slot === date}">${clock(date)}</button>`).join('')}</div>
-    <p aria-live="polite">${slot ? dateTime(slot) : t('Choose a time to continue.','اختر وقتًا للمتابعة.')}</p>
-    <button class="btn" id="book" ${slot ? '' : 'disabled'}>${t('Confirm booking','تأكيد الحجز')}${icon('calendar')}</button></section>`;
+    <p aria-live="polite">${slot ? dateTime(slot) : t('Choose a time to continue.','Wählen Sie eine Uhrzeit.')}</p>
+    <button class="btn" id="book" ${slot ? '' : 'disabled'}>${t('Confirm booking','Buchung bestätigen')}${icon('calendar')}</button></section>`;
 }
 function bindBooking(p) {
   if (!$('.booking')) return;
@@ -135,34 +135,34 @@ function sessionCard(s, highlight) {
   const url = `call/${routeId(s.id)}`;
   if (pro) {
     const review = s.status === 'review';
-    const action = review ? t('Review summary','مراجعة الملخّص') : s.status === 'approved' ? t('View summary','عرض الملخّص') : t('Open room','فتح الغرفة');
+    const action = review ? t('Review summary','Zusammenfassung prüfen') : s.status === 'approved' ? t('View summary','Zusammenfassung ansehen') : t('Open room','Raum öffnen');
     return `<article class="card between ${review ? 'pending' : ''}">${identity(s)}<div class="row">
       <strong class="badge">${label(s.status)}</strong>${link(url,action,review ? 'btn' : 'plain')}</div></article>`;
   }
   if (s.status === 'approved') return approvedCard(s);
-  const action = s.status === 'review' ? label('review') : s.status === 'live' ? t('Resume call','استئناف المكالمة') : t('Join demo call','انضم للمكالمة التجريبية');
-  return `<article class="card stack">${highlight && s.status === 'booked' ? `<strong class="row">${icon('check')}${t('Booking confirmed','تم تأكيد الحجز')}</strong>` : ''}
+  const action = s.status === 'review' ? label('review') : s.status === 'live' ? t('Resume call','Gespräch fortsetzen') : t('Join demo call','Demo-Gespräch beitreten');
+  return `<article class="card stack">${highlight && s.status === 'booked' ? `<strong class="row">${icon('check')}${t('Booking confirmed','Buchung bestätigt')}</strong>` : ''}
     <div class="between">${identity(s)}<a class="btn join" href="#${url}">${icon(s.status === 'review' ? 'lock' : 'video')}${action}</a></div></article>`;
 }
 function sessions(id) {
   if (pro) return `<h1>${label('appointments')}</h1><div class="stack section">${list.map(s => sessionCard(s)).join('') ||
-    `<p class="card">${t('No appointments yet. Book a session in the Patient view to get started.','لا توجد مواعيد بعد. احجز جلسة في واجهة المريض للبدء.')}</p>`}</div>`;
+    `<p class="card">${t('No appointments yet. Book a session in the Patient view to get started.','Noch keine Termine. Buchen Sie zuerst eine Sitzung in der Patientenansicht.')}</p>`}</div>`;
   return `<div class="between"><h1>${label('sessions')}</h1>${link('find',label('find'),'plain')}</div>
-    <div class="stack section">${list.map(s => sessionCard(s,s.id === id)).join('') || `<p class="card">${t('Your bookings and approved summaries will appear here.', 'ستظهر هنا حجوزاتك وملخّصاتك المعتمدة.')}</p>`}</div>`;
+    <div class="stack section">${list.map(s => sessionCard(s,s.id === id)).join('') || `<p class="card">${t('Your bookings and approved summaries will appear here.', 'Hier erscheinen Ihre Buchungen und freigegebenen Zusammenfassungen.')}</p>`}</div>`;
 }
 
 const groups = {
-  client_said: ['Key points','النقاط المهمة'],
-  medication: ['Medication mentioned','الأدوية المذكورة'],
-  next_steps: ['Exercises & next steps','التمارين والخطوات التالية'],
+  client_said: ['Key points','Wichtige Punkte'],
+  medication: ['Medication mentioned','Erwähnte Medikamente'],
+  next_steps: ['Exercises & next steps','Übungen & nächste Schritte'],
 };
-const noNotes = () => t('Only your provider can see the draft. You’ll get a summary after approval.', 'المسودة متاحة للمختص فقط. سيصلك الملخّص بعد اعتماده.');
-const sharedMic = () => t('This demo uses one shared microphone. It doesn’t connect two devices yet. Camera video stays on this device.', 'تستخدم هذه التجربة ميكروفونًا واحدًا مشتركًا ولا تربط جهازين بعد. تبقى صورة الكاميرا على هذا الجهاز.');
-const prepared = () => `<small class="badge">${t('Prepared notes · No AI used','ملاحظات معدّة مسبقًا دون ذكاء اصطناعي')}</small>`;
-const writing = () => `<p class="row writing" role="status">${icon('spark')}${t('Writing notes…','جارٍ تدوين الملاحظات…')}</p>`;
-const retryText = () => t('Try again','حاول مجددًا');
+const noNotes = () => t('Only your provider can see the draft. You’ll get a summary after approval.', 'Den Entwurf sieht nur Ihre Fachperson. Nach der Freigabe erhalten Sie die Zusammenfassung.');
+const sharedMic = () => t('This demo uses one shared microphone. It doesn’t connect two devices yet. Camera video stays on this device.', 'Diese Demo nutzt ein gemeinsames Mikrofon und verbindet noch keine zwei Geräte. Das Kamerabild bleibt auf diesem Gerät.');
+const prepared = () => `<small class="badge">${t('Prepared notes · No AI used','Vorbereitete Notizen · Ohne KI')}</small>`;
+const writing = () => `<p class="row writing" role="status">${icon('spark')}${t('Writing notes…','Notizen werden geschrieben…')}</p>`;
+const retryText = () => t('Try again','Erneut versuchen');
 function errorText(error) {
-  return esc(ar ? AR.errors[error.code] || AR.errors.internal : EN.errors[error.code] || error.error || error.message || 'Something went wrong.');
+  return esc(de ? DE.errors[error.code] || DE.errors.internal : EN.errors[error.code] || error.error || error.message || 'Something went wrong.');
 }
 function noteStatus(s) {
   return `${s.prepared ? prepared() : ''}${s.working ? writing() : ''}${s.problem && !s.working ?
@@ -170,42 +170,42 @@ function noteStatus(s) {
 }
 function safety(notes) {
   if (!notes?.safety.length) return '';
-  return `<section class="warning"><h3>${t('Safety mentions','عبارات تتعلق بالسلامة')}</h3>
-    <p>${t('Sukoon doesn’t judge risk and may miss things. Review these words in context.', 'لا يقيّم سكون المخاطر وقد تفوته بعض الأمور. راجع هذه العبارات في سياقها.')}</p>
+  return `<section class="warning"><h3>${t('Safety mentions','Sicherheitsrelevante Aussagen')}</h3>
+    <p>${t('Sukoon doesn’t judge risk and may miss things. Review these words in context.', 'Sukoon bewertet keine Risiken und kann etwas übersehen. Prüfen Sie diese Aussagen im Zusammenhang.')}</p>
     <ul>${notes.safety.map(text => `<li dir="auto">${esc(text)}</li>`).join('')}</ul></section>`;
 }
-const heard = words => words ? `<small class="quote">${t('Heard in the call:','ما سُمع في المكالمة:')} <bdi>${esc(words)}</bdi></small>` :
-  `<small class="unverified">${t('No matching words found. Edit or remove this line.','لم نجد كلمات مطابقة. عدّل هذا السطر أو احذفه.')}</small>`;
+const heard = words => words ? `<small class="quote">${t('Heard in the call:','Im Gespräch gehört:')} <bdi>${esc(words)}</bdi></small>` :
+  `<small class="unverified">${t('No matching words found. Edit or remove this line.','Keine passende Stelle gefunden. Bearbeiten oder entfernen Sie diese Zeile.')}</small>`;
 function liveNotes(s) {
   const sections = Object.entries(groups).map(([key,title]) => {
     const lines = s.notes?.sections[key];
     return lines?.length ? `<section><h3>${local(title)}</h3>${lines.map(line => `<p dir="auto">${esc(line.text)}</p>${heard(line.heard)}`).join('')}</section>` : '';
   }).join('');
-  return noteStatus(s) + safety(s.notes) + (sections || `<p>${t('Notes will appear here as you speak.','ستظهر الملاحظات هنا أثناء الحديث.')}</p>`);
+  return noteStatus(s) + safety(s.notes) + (sections || `<p>${t('Notes will appear here as you speak.','Hier erscheinen die Notizen, während Sie sprechen.')}</p>`);
 }
 function callScreen(s) {
   const p = provider(s);
   if (s.status === 'booked') {
-    if (pro) return `<div class="card stack narrow">${identity(s)}<h1>${t('Waiting for consent','بانتظار الموافقة')}</h1>
-      <p>${t('The room will open when the patient agrees and starts the call in Patient view.', 'ستفتح الغرفة عندما يوافق المريض ويبدأ المكالمة من واجهة المريض.')}</p></div>`;
-    return `<div class="card stack narrow">${identity(s)}<h1>${t('Before we start','قبل أن نبدأ')}</h1>
-      <p>${t('If you use the microphone, audio goes to OpenAI for transcription. The app doesn’t store audio. It saves the transcript and notes for provider review. Use fictional details only.', 'عند استخدام الميكروفون يُرسَل الصوت إلى OpenAI لتحويله إلى نص. لا يخزّن التطبيق الصوت، لكنه يحفظ النص والملاحظات ليراجعها المختص. استخدم معلومات خيالية فقط.')}</p>
+    if (pro) return `<div class="card stack narrow">${identity(s)}<h1>${t('Waiting for consent','Wartet auf Zustimmung')}</h1>
+      <p>${t('The room will open when the patient agrees and starts the call in Patient view.', 'Der Raum öffnet sich, sobald in der Patientenansicht zugestimmt und das Gespräch gestartet wurde.')}</p></div>`;
+    return `<div class="card stack narrow">${identity(s)}<h1>${t('Before we start','Bevor es losgeht')}</h1>
+      <p>${t('If you use the microphone, audio goes to OpenAI for transcription. The app doesn’t store audio. It saves the transcript and notes for provider review. Use fictional details only.', 'Wenn Sie das Mikrofon nutzen, wird der Ton zur Umwandlung in Text an OpenAI gesendet. Die App speichert den Ton nicht. Text und Notizen werden für die Prüfung durch Ihre Fachperson gespeichert. Verwenden Sie nur erfundene Angaben.')}</p>
       <p>${sharedMic()}</p>
       <p>${noNotes()}</p>
       ${config.ai ? '' : prepared()}
-      <label class="check"><input type="checkbox" id="consent">${t('I agree to transcription and AI note-taking for this session.', 'أوافق على تحويل الحديث إلى نص وتدوين الملاحظات بالذكاء الاصطناعي لهذه الجلسة.')}</label>
-      <div class="row"><button id="start" class="btn" disabled>${t('Start demo call','ابدأ المكالمة التجريبية')}</button>
-      <a href="#sessions" class="plain">${t('Not now','ليس الآن')}</a></div></div>`;
+      <label class="check"><input type="checkbox" id="consent">${t('I agree to transcription and AI note-taking for this session.', 'Ich stimme zu, dass diese Sitzung in Text umgewandelt wird und die KI Notizen schreibt.')}</label>
+      <div class="row"><button id="start" class="btn" disabled>${t('Start demo call','Demo-Gespräch starten')}</button>
+      <a href="#sessions" class="plain">${t('Not now','Nicht jetzt')}</a></div></div>`;
   }
-  return `<div class="stack"><h1>${t('Session room','غرفة الجلسة')}</h1><p>${sharedMic()}</p>
+  return `<div class="stack"><h1>${t('Session room','Sitzungsraum')}</h1><p>${sharedMic()}</p>
     <div class="split room${pro ? ' provider-room' : ''}"><div class="stack"><section class="stage stack">
       <div class="between"><span>${icon('video')} ${local(p.name)}</span><bdi id="clock"></bdi></div>
       ${portrait(p)}<video muted autoplay playsinline hidden></video>
-      <div id="controls" class="stack"></div><button class="btn" id="end">${t('End call','إنهاء المكالمة')}</button></section>
-      ${!config.ai ? `<small>${t('Microphone unavailable without an OpenAI key. Play the sample with prepared notes instead.', 'يتطلّب الميكروفون مفتاح OpenAI. شغّل النموذج مع ملاحظات معدّة مسبقًا.')}</small>` : ''}</div>
+      <div id="controls" class="stack"></div><button class="btn" id="end">${t('End call','Gespräch beenden')}</button></section>
+      ${!config.ai ? `<small>${t('Microphone unavailable without an OpenAI key. Play the sample with prepared notes instead.', 'Ohne OpenAI-Schlüssel ist das Mikrofon nicht verfügbar. Spielen Sie das Beispiel mit vorbereiteten Notizen ab.')}</small>` : ''}</div>
       <div class="stack">
-      ${pro ? `<section class="card stack"><small>${icon('lock')}${t('Provider only','للمختص فقط')}</small><h2>${t('Live notes','ملاحظات مباشرة')}</h2><div class="stack" id="live" aria-live="polite"></div></section>` : ''}
-      <section class="card stack"><h3>${t('Live captions','نص المكالمة المباشر')}</h3><div id="captions" role="log" tabindex="0"></div></section>
+      ${pro ? `<section class="card stack"><small>${icon('lock')}${t('Provider only','Nur für die Fachperson')}</small><h2>${t('Live notes','Live-Notizen')}</h2><div class="stack" id="live" aria-live="polite"></div></section>` : ''}
+      <section class="card stack"><h3>${t('Live captions','Live-Untertitel')}</h3><div id="captions" role="log" tabindex="0"></div></section>
       ${pro ? '' : `<small>${icon('lock')}${noNotes()}</small>`}</div></div></div>`;
 }
 function bindCall(s) {
@@ -265,7 +265,7 @@ function captions() {
   const box = $('#captions');
   if (!box) return;
   const lines = pro && current.transcript?.length >= room.lines.length ? current.transcript : room.lines;
-  const html = lines.map(caption).join('') || `<p>${t('Waiting for speech…','بانتظار الحديث…')}</p>`;
+  const html = lines.map(caption).join('') || `<p>${t('Waiting for speech…','Warten auf Sprache…')}</p>`;
   if (box.content !== html) {
     box.innerHTML = box.content = html;
     box.scrollTop = box.scrollHeight;
@@ -307,15 +307,15 @@ function controls() {
   $('.stage .portrait').toggleAttribute('hidden',!video.hidden);
   if (!video.hidden && video.srcObject !== stream) video.srcObject = stream;
   if (source === 'mic') {
-    box.innerHTML = `<label>${t('Microphone level','مستوى الميكروفون')} <meter min="0" max="1" value="0"></meter></label>
-      <button class="btn" id="mute" aria-pressed="${r.muted}">${r.muted ? t('Unmute','تشغيل الصوت') : t('Mute','كتم الصوت')}</button>`;
+    box.innerHTML = `<label>${t('Microphone level','Mikrofonpegel')} <meter min="0" max="1" value="0"></meter></label>
+      <button class="btn" id="mute" aria-pressed="${r.muted}">${r.muted ? t('Unmute','Ton einschalten') : t('Mute','Stummschalten')}</button>`;
     $('#mute').onclick = () => r.recorder ? mute(r) : r.bus?.postMessage({mute:true});
   } else if (source) {
-    box.textContent = source === 'done' ? t('Sample finished. End the call to continue.','انتهى النموذج. أنهِ المكالمة للمتابعة.') :
-      source === 'sample' ? t('Playing sample call…','جارٍ تشغيل المكالمة النموذجية…') : t('Connecting…','جارٍ الاتصال…');
+    box.textContent = source === 'done' ? t('Sample finished. End the call to continue.','Beispiel zu Ende. Beenden Sie das Gespräch, um fortzufahren.') :
+      source === 'sample' ? t('Playing sample call…','Beispielgespräch läuft…') : t('Connecting…','Verbindung wird hergestellt…');
   } else {
-    box.innerHTML = `<button class="btn" id="mic" ${config.ai ? '' : 'disabled'}>${t('Use microphone','استخدام الميكروفون')}</button>
-      <button class="btn" id="sample">${t('Play sample call','تشغيل مكالمة نموذجية')}</button>`;
+    box.innerHTML = `<button class="btn" id="mic" ${config.ai ? '' : 'disabled'}>${t('Use microphone','Mikrofon verwenden')}</button>
+      <button class="btn" id="sample">${t('Play sample call','Beispielgespräch abspielen')}</button>`;
     $('#mic').onclick = () => startMic(r);
     $('#sample').onclick = () => playSample(r);
   }
@@ -355,7 +355,7 @@ async function playSample(r) {
   announce(r);
   controls();
   try {
-    r.pending = api.sample(r.id,t('en','ar'));
+    r.pending = api.sample(r.id,t('en','de'));
     const {line} = await r.pending;
     if (r !== room || r.source !== 'sample') return;
     if (line) {
@@ -425,7 +425,7 @@ const drafts = new Map();
 function bindRedraft(s) {
   if (!pro || !$('#redraft')) return;
   $('#redraft').onclick = () => {
-    if (drafts.get(s.id)?.dirty && !confirm(t('Replace your edits with a new draft?', 'هل تريد استبدال تعديلاتك بمسودة جديدة؟'))) return;
+    if (drafts.get(s.id)?.dirty && !confirm(t('Replace your edits with a new draft?', 'Ihre Änderungen durch einen neuen Entwurf ersetzen?'))) return;
     act(() => api.provider.draft(s.id), result => {
       drafts.delete(s.id);
       showSession(result);
@@ -449,20 +449,20 @@ function reviewScreen(s) {
     return `<section class="editor"><h3>${local(title)}</h3>
       ${sections[key].map((line,i) => `<div class="entry">
         <textarea dir="auto" rows="2" maxlength="1500" aria-label="${local(title)} ${i+1}" data-key="${key}" data-index="${i}">${esc(line.text)}</textarea>
-        <button class="remove" aria-label="${t('Remove line','حذف السطر')} ${i+1}">${icon('close')}</button>
-        ${line.original === undefined ? `<small>${t('Added by provider','أضافه المختص')}</small>` : heard(line.heard)}</div>`).join('')}
-      <button class="plain add" data-key="${key}" ${sections[key].length >= 50 ? 'disabled' : ''}>+ ${t('Add a line','أضف سطرًا')}</button></section>`;
+        <button class="remove" aria-label="${t('Remove line','Zeile entfernen')} ${i+1}">${icon('close')}</button>
+        ${line.original === undefined ? `<small>${t('Added by provider','Von der Fachperson ergänzt')}</small>` : heard(line.heard)}</div>`).join('')}
+      <button class="plain add" data-key="${key}" ${sections[key].length >= 50 ? 'disabled' : ''}>+ ${t('Add a line','Zeile hinzufügen')}</button></section>`;
   }).join('');
-  return `<div class="review stack"><small>${icon('lock')}${t('Provider only · Unsent draft','للمختص فقط · مسودة لم تُرسل')}</small>
-    <h1>${t('Review the patient summary','راجع ملخّص المريض')}</h1>
-    <p>${t('Check each detail against the session. Clear a line to remove it. Only the wording you approve will be shared.', 'تحقّق من كل تفصيل بالمقارنة مع الجلسة. امسح محتوى السطر لحذفه. لن يُشارَك إلا النص الذي تعتمده.')}</p>
+  return `<div class="review stack"><small>${icon('lock')}${t('Provider only · Unsent draft','Nur für die Fachperson · Nicht gesendeter Entwurf')}</small>
+    <h1>${t('Review the patient summary','Zusammenfassung prüfen')}</h1>
+    <p>${t('Check each detail against the session. Clear a line to remove it. Only the wording you approve will be shared.', 'Vergleichen Sie jedes Detail mit der Sitzung. Leeren Sie eine Zeile, um sie zu entfernen. Geteilt wird nur, was Sie freigeben.')}</p>
     <div class="card stack">${identity(s)}${noteStatus(s)}${safety(s.notes)}
-    ${s.transcript?.length ? `<details><summary>${t('Read transcript','قراءة نص المكالمة')}</summary>${s.transcript.map(caption).join('')}</details>` : ''}
+    ${s.transcript?.length ? `<details><summary>${t('Read transcript','Gesprächstext lesen')}</summary>${s.transcript.map(caption).join('')}</details>` : ''}
     ${editor}
-    ${questions.length ? `<section class="stack"><h3>${t('Check before sending','تحقّق قبل الإرسال')}</h3>
+    ${questions.length ? `<section class="stack"><h3>${t('Check before sending','Vor dem Senden klären')}</h3>
       ${questions.map((q,i) => `<label class="check"><input type="checkbox" class="question" value="${i}" ${checked.has(i) ? 'checked' : ''}><bdi>${esc(q)}</bdi></label>`).join('')}</section>` : ''}
     <div class="between decision"><p id="reason" aria-live="polite"></p>
-    <button id="approve" class="btn" aria-describedby="reason" disabled>${icon('check')}${t('Approve and send','اعتماد وإرسال')}</button></div></div></div>`;
+    <button id="approve" class="btn" aria-describedby="reason" disabled>${icon('check')}${t('Approve and send','Freigeben und senden')}</button></div></div></div>`;
 }
 function bindReview(s) {
   const draft = drafts.get(s.id);
@@ -476,12 +476,12 @@ function bindReview(s) {
       const warning = field.parentElement.querySelector('.unverified');
       if (!warning) continue;
       const invalid = !!line.text.trim() && line.text.trim() === line.original.trim();
-      warning.textContent = invalid ? t('No matching words found. Edit or remove this line.','لم نجد كلمات مطابقة. عدّل هذا السطر أو احذفه.') : t('Provider edit · No matching quote','تعديل المختص · لا يوجد اقتباس مطابق');
+      warning.textContent = invalid ? t('No matching words found. Edit or remove this line.','Keine passende Stelle gefunden. Bearbeiten oder entfernen Sie diese Zeile.') : t('Provider edit · No matching quote','Von der Fachperson bearbeitet · Keine passende Stelle');
       field.setAttribute('aria-invalid',String(invalid));
     }
-    if (!fields.some(field => field.value.trim())) reasons.push(t('Add at least one line.','أضف سطرًا واحدًا على الأقل.'));
-    if ($('textarea[aria-invalid=true]')) reasons.push(t('Edit or remove unverified lines.','عدّل السطور غير الموثّقة أو احذفها.'));
-    if ($('.question:not(:checked)')) reasons.push(t('Check off every question.','ضع علامة على كل سؤال بعد التحقّق منه.'));
+    if (!fields.some(field => field.value.trim())) reasons.push(t('Add at least one line.','Fügen Sie mindestens eine Zeile hinzu.'));
+    if ($('textarea[aria-invalid=true]')) reasons.push(t('Edit or remove unverified lines.','Bearbeiten oder entfernen Sie nicht belegte Zeilen.'));
+    if ($('.question:not(:checked)')) reasons.push(t('Check off every question.','Haken Sie jede Frage ab.'));
     $('#reason').textContent = reasons.join(' ');
     $('#approve').disabled = !!reasons.length;
   };
@@ -516,10 +516,10 @@ function bindReview(s) {
   }
   $('#approve').onclick = () => {
     const dialog = $('dialog');
-    dialog.innerHTML = `<h2 id="dialog-title">${t('Share this summary?', 'هل تريد مشاركة الملخّص؟')}</h2>
-      <p>${t('Confirm you checked all details, including any medication. This version will be locked and visible in My sessions.', 'أكّد أنك تحقّقت من كل التفاصيل، بما فيها أي أدوية. سيُقفل هذا الإصدار ويظهر للمريض في «جلساتي».')}</p>
-      <div class="between"><button class="plain" id="cancel">${t('Keep editing','متابعة التحرير')}</button>
-      <button class="btn" id="send">${t('Approve and send','اعتماد وإرسال')}</button></div>`;
+    dialog.innerHTML = `<h2 id="dialog-title">${t('Share this summary?', 'Zusammenfassung teilen?')}</h2>
+      <p>${t('Confirm you checked all details, including any medication. This version will be locked and visible in My sessions.', 'Bestätigen Sie, dass Sie alle Angaben geprüft haben, auch zu Medikamenten. Diese Fassung wird gesperrt und erscheint unter „Meine Sitzungen“.')}</p>
+      <div class="between"><button class="plain" id="cancel">${t('Keep editing','Weiter bearbeiten')}</button>
+      <button class="btn" id="send">${t('Approve and send','Freigeben und senden')}</button></div>`;
     $('#cancel').onclick = () => dialog.close();
     $('#send').onclick = () => {
       const sections = Object.fromEntries(Object.entries(draft.sections).map(([key,lines]) => [key,lines.map(line => line.text.trim()).filter(Boolean)]));
@@ -538,11 +538,11 @@ function approvedCard(s) {
     return `<section><div class="between"><h3>${local(title)}</h3><small dir="ltr" aria-live="polite">${s.completed.length} / ${lines.length}</small></div>
       ${lines.map((line,i) => `<label class="check"><input class="task" type="checkbox" data-id="${esc(s.id)}" value="${i}" ${s.completed.includes(i) ? 'checked' : ''}><span dir="auto">${esc(line)}</span></label>`).join('')}</section>`;
   }).join('');
-  return `<article class="card stack approved"><div class="between">${identity(s)}<strong class="badge">${t('Approved summary','ملخّص معتمد')}</strong></div><div class="summary">${content}</div></article>`;
+  return `<article class="card stack approved"><div class="between">${identity(s)}<strong class="badge">${t('Approved summary','Freigegebene Zusammenfassung')}</strong></div><div class="summary">${content}</div></article>`;
 }
 function visit(s) {
   if (s.status === 'review') return reviewScreen(s);
-  if (s.status === 'approved') return `<div class="review stack"><h1>${t('Approved summary','ملخّص معتمد')}</h1>${approvedCard(s)}${link('sessions',label(pro ? 'appointments' : 'sessions'),'plain')}</div>`;
+  if (s.status === 'approved') return `<div class="review stack"><h1>${t('Approved summary','Freigegebene Zusammenfassung')}</h1>${approvedCard(s)}${link('sessions',label(pro ? 'appointments' : 'sessions'),'plain')}</div>`;
   return callScreen(s);
 }
 
@@ -623,14 +623,13 @@ async function refresh() {
 }
 function header() {
   const active = page === 'profile' ? 'find' : page === 'call' ? 'sessions' : page;
-  document.documentElement.lang = t('en','ar');
-  document.documentElement.dir = t('ltr','rtl');
-  const brand = t('Sukoon','سكون');
+  document.documentElement.lang = t('en','de');
+  const brand = t('Sukoon','Sukoon');
   $('header').innerHTML = `<div class="wrap row"><a href="#${pro ? 'sessions' : 'home'}" class="brand"><img src="/icon.svg" alt="" width="37" height="37">${brand}</a>
     <nav>${(pro ? ['sessions'] : ['home','find','sessions']).map(k => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}>${label(pro ? 'appointments' : k)}</a>`).join('')}</nav>
-    <div class="roles" role="group" aria-label="${t('Demo view','واجهة التجربة')}"><button id="patient" aria-pressed="${!pro}">${label('patient')}</button><button id="provider" aria-pressed="${pro}">${label('provider')}</button></div>
-    <button id="lang" lang="${t('ar','en')}" class="plain">${icon('globe')}${t('العربية','English')}</button></div>`;
-  $('footer').textContent = t('Demo only · No accounts or private access. Use fictional details only.', 'للتجربة فقط · لا توجد حسابات أو قيود على الوصول. استخدم بيانات خيالية فقط.');
+    <div class="roles" role="group" aria-label="${t('Demo view','Demo-Ansicht')}"><button id="patient" aria-pressed="${!pro}">${label('patient')}</button><button id="provider" aria-pressed="${pro}">${label('provider')}</button></div>
+    <button id="lang" lang="${t('de','en')}" class="plain">${icon('globe')}${t('Deutsch','English')}</button></div>`;
+  $('footer').textContent = t('Demo only · No accounts or private access. Use fictional details only.', 'Nur eine Demo · Keine Konten und kein Zugriffsschutz. Verwenden Sie nur erfundene Angaben.');
   $(pro ? '#patient' : '#provider').onclick = () => {
     pro = !pro;
     try { sessionStorage.setItem('sukoon.view', pro ? 'provider' : 'patient'); } catch { /* In memory only */ }
@@ -638,7 +637,7 @@ function header() {
     navigate();
   };
   $('#lang').onclick = () => {
-    ar = !ar;
+    de = !de;
     header();
     if (fault) notice(fault.error,fault.retry);
     if (config && (page !== 'call' || current)) render();
@@ -676,7 +675,7 @@ function render() {
     $('.filters').onchange = ({target}) => { filters[target.id] = target.value; results(); };
     $('#reset').onclick = () => { for (const key in filters) filters[key] = ''; render(); };
   }
-  document.title = `${$('h1')?.innerText.replaceAll('\n',' ') || label('home')} · ${t('Sukoon','سكون')}`;
+  document.title = `${$('h1')?.innerText.replaceAll('\n',' ') || label('home')} · ${t('Sukoon','Sukoon')}`;
 }
 function navigate() {
   generation++;
@@ -690,7 +689,7 @@ function navigate() {
   $('dialog').replaceChildren();
   notice();
   header();
-  $('main').textContent = t('Loading…','جارٍ التحميل…');
+  $('main').textContent = t('Loading…','Wird geladen…');
   refresh();
   $('main').focus({preventScroll:true});
   window.scrollTo(0,0);
