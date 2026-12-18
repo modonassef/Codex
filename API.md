@@ -77,6 +77,9 @@ A provider session has everything in a patient session except `summary` rules, p
 
 | Route | Body | Returns |
 |---|---|---|
+| `GET /api/provider/accounts` | | demo accounts: `{ id, name, title, type, profession, number, status }`. `status` is `checking` or `verified` |
+| `POST /api/provider/accounts` | `{ name, profession, number, bio, languages, topics, entry, confidential, insured }` | the new account, `checking`. Patients can't see it yet |
+| `POST /api/provider/accounts/:id/verify` | `{}` | the account, now `verified` and bookable. Stands in for a manual check |
 | `GET /api/provider/sessions` | | all provider sessions, newest first |
 | `GET /api/provider/sessions/:id` | | one; poll it every 1.5 s during a call and while `working` |
 | `POST /api/provider/sessions/:id/draft` | `{}` | makes the draft again after a problem |

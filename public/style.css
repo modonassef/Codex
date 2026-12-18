@@ -64,7 +64,7 @@ em { color:var(--green) }
 .tags span,.badge { background:var(--sage); color:#305c4e; font-size:.87rem; padding:5px 12px; border-radius:20px }
 .filters { grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; margin-block:28px }
 label { font-weight:600; font-size:.93rem }
-select,textarea { width:100%; background:white; display:block; padding:11px 14px; border:1px solid #a7bdb2; border-radius:12px; margin-top:6px; font-weight:400; font-size:1rem }
+select,textarea,label>input:not([type=checkbox]) { width:100%; background:white; display:block; padding:11px 14px; border:1px solid #a7bdb2; border-radius:12px; margin-top:6px; font-weight:400; font-size:1rem }
 .split { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,76px); align-items:start }
 .intro .portrait { width:134px }
 .intro p { max-width:42ch; font-size:1.14rem }
@@ -193,3 +193,10 @@ summary { cursor:pointer; font-weight:600 }
   .entry { grid-template-columns:minmax(0,1fr) 32px; column-gap:3px }
   .decision .btn { width:100% }
 }
+.tight { gap:10px }
+.chip { min-height:44px; padding:8px 14px; font-size:.95rem }
+.accounts { gap:8px }
+.account { flex-wrap:nowrap; width:100%; min-height:50px; padding:10px 16px; text-align:start; border:1px solid var(--line); border-radius:14px; color:var(--muted) }
+.account strong { color:var(--ink); margin-inline-end:8px }
+.account:hover { border-color:var(--green); background:var(--sage) }
+.narrow > .badge { align-self:flex-start }

@@ -26,6 +26,7 @@ export const DE = {
     mic_blocked: "Der Zugriff auf das Mikrofon ist blockiert. Erlauben Sie ihn im Browser und versuchen Sie es erneut.",
     mic_missing: "Kein Mikrofon verfügbar. Schließen Sie eines an oder spielen Sie das Beispielgespräch ab.",
     stopped: "Die App ist nicht erreichbar. Prüfen Sie, ob der Server läuft, und versuchen Sie es erneut.",
+    signup_incomplete: "Füllen Sie alle Pflichtfelder aus und bestätigen Sie alle drei Punkte.",
     empty_summary: "Die Zusammenfassung ist leer. Fügen Sie mindestens eine Zeile hinzu.",
   },
 };
@@ -55,6 +56,9 @@ export const api = {
   end: id => request(`${session(id)}/end`, {}),
   toggle: (id, index, checked) => request(`${session(id)}/tasks`, { index, checked }),
   provider: {
+    accounts: () => request('provider/accounts'),
+    signUp: body => request('provider/accounts', body),
+    verify: id => request(`provider/accounts/${encodeURIComponent(id)}/verify`, {}),
     sessions: () => request('provider/sessions'),
     session: id => request(`provider/${session(id)}`),
     draft: id => request(`provider/${session(id)}/draft`, {}),

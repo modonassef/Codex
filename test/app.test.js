@@ -187,6 +187,31 @@ test("AI problems are shown, and the provider can still write and approve a note
   assert.equal((await post(`${url}/api/provider/sessions/${id}/approve`, { sections: { client_said: ["Written by hand."] } })).status, 200);
 });
 
+test("a new provider can only be booked once their entry is confirmed", async () => {
+  const dataFile = join(dir, "signup.json");
+  const url = await startApp({ dataFile });
+  const form = {
+    name: "Mag. Test Person", profession: "counsellor", number: "12345678", languages: ["de", "xx"], topics: ["work"],
+    entry: true, confidential: true, insured: true, status: "verified",
+  };
+  for (const missing of [{ name: " " }, { number: "none" }, { profession: "constructor" }, { languages: [] }, { topics: "work" }, { insured: false }]) {
+    assert.equal((await post(`${url}/api/provider/accounts`, { ...form, ...missing })).body.code, "signup_incomplete", JSON.stringify(missing));
+  }
+  const { body: account } = await post(`${url}/api/provider/accounts`, form);
+  assert.equal(account.status, "checking");
+  const visible = async (base) => (await get(`${base}/api/providers`)).find(({ id }) => id === account.id);
+  assert.equal(await visible(url), undefined);
+  assert.equal((await post(`${url}/api/sessions`, { providerId: account.id, start: "x" })).status, 404);
+
+  assert.equal((await post(`${url}/api/provider/accounts/${account.id}/verify`)).body.status, "verified");
+  const provider = await visible(url);
+  assert.equal(provider.type, "coach");
+  assert.deepEqual(provider.languages, ["de"]);
+  assert.ok(!("number" in provider), "the register number stays private");
+  assert.equal((await post(`${url}/api/sessions`, { providerId: account.id, start: provider.slots[0] })).status, 200);
+  assert.ok(await visible(await startApp({ dataFile })), "still there after a restart");
+});
+
 test("sessions survive a restart", async () => {
   const dataFile = join(dir, "restart.json");
   const first = await startApp({ dataFile });

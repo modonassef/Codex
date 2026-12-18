@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openAccounts } from "./lib/accounts.js";
 import { UserError } from "./lib/errors.js";
 import { openSessions } from "./lib/sessions.js";
 
@@ -40,7 +42,8 @@ async function readJson(req) {
 }
 
 export async function createApp({ apiKey, baseURL, model = "gpt-6.2-sol", transcribeModel = "gpt-transcribe", dataFile }) {
-  const sessions = await openSessions({ apiKey, baseURL, model, transcribeModel, dataFile });
+  const accounts = await openAccounts(join(dirname(dataFile), `providers-${basename(dataFile)}`));
+  const sessions = await openSessions({ apiKey, baseURL, model, transcribeModel, dataFile, accounts });
 
   async function route(req, path) {
     const [, api, ...parts] = path.split("/");
@@ -65,6 +68,11 @@ export async function createApp({ apiKey, baseURL, model = "gpt-6.2-sol", transc
         if (!type.startsWith("audio/")) throw new UserError(415, "bad_request", "The request wasn't valid.");
         return sessions.hear(id, type, await readBody(req, MAX_AUDIO));
       }
+      case "GET provider accounts": return accounts.list();
+      case "POST provider accounts": return accounts.signUp(await readJson(req));
+      case "POST provider accounts/:id/verify":
+        await readJson(req);
+        return accounts.verify(id);
       case "GET provider sessions": return sessions.providerList();
       case "GET provider sessions/:id": return sessions.providerSession(id);
       case "POST provider sessions/:id/approve": return sessions.approve(id, await readJson(req));

@@ -35,6 +35,7 @@ Without an OpenAI key you can play the sample calls with prepared notes. For rea
 ## Show it
 
 1. Open the app in two windows side by side: one in the Patient view, one in the Provider view.
+   In the Provider view, sign in as the provider you will book, or join as a new one.
 2. As the patient, book a session, agree to the notes and join.
 3. Choose **Play sample call**, or **Use microphone** and act out a short session.
 4. Watch the notes appear in the provider window, then end the call.
@@ -49,7 +50,8 @@ Without an OpenAI key you can play the sample calls with prepared notes. For rea
 ## What this demo doesn't do yet
 
 - **Connect two devices.** Both people speak into one shared microphone.
-- **Sign-in.** Anyone using this computer can switch between the patient and provider views.
+- **Real sign-in.** There are no passwords. Anyone using this computer can open any demo account.
+- **Check registers.** New providers enter their number from the Austrian professional list or GISA, but a demo button confirms it. No official register is contacted.
 - **Encrypted storage.** Sessions are saved as plain text in `data/sessions.json`. Real health data would also need a data protection review and agreements with every service involved.
 - **Judge risk.** The app points out some worrying sentences to the provider but may miss others.
 

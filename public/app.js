@@ -8,6 +8,7 @@ const t = (english, german) => de ? german : english;
 const local = pair => esc(t(...pair));
 const labels = {
   patient: ['Patient','Patient:in'], provider: ['Provider','Fachperson'], appointments: ['My appointments','Meine Termine'],
+  signin: ['Sign in','Anmelden'], signup: ['Sign up','Registrieren'], signout: ['Sign out','Abmelden'], checking: ['Being checked','In Prüfung'],
   booked: ['Booked','Gebucht'], live: ['In call','Im Gespräch'], review: ['Waiting for approval','Wartet auf Freigabe'], approved: ['Approved','Freigegeben'],
   home: ['Home', 'Start'], find: ['Find a provider', 'Fachperson finden'], sessions: ['My sessions', 'Meine Sitzungen'],
   therapist: ['Therapist', 'Therapeut:in'], coach: ['Life coach', 'Life-Coach'],
@@ -35,6 +36,10 @@ const routeId = id => esc(encodeURIComponent(id));
 const filters = { type: '', topic: '', language: '' };
 
 function portrait(person) {
+  if (person.joined) {
+    const initials = person.name[0].replace(/^((dr|mag|prof)\.\s*)+/i,'').split(/\s+/).map(word => word[0]).slice(0,2).join('').toUpperCase();
+    return `<svg class="portrait" aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#cde4da"/><text x="50" y="62" text-anchor="middle" font-size="34" font-weight="600" fill="#21634f">${esc(initials)}</text></svg>`;
+  }
   const n = people.indexOf(person);
   const [bg, skin, shirt, hair] = [
     ['#f5d9bb','#c88158','#327364','#392824'], ['#cde4da','#df9f71','#254961','#312729'],
@@ -69,7 +74,8 @@ function home() {
     <p>${t('Meet a therapist or life coach online. With your permission, AI takes notes and your provider reviews them before you see them.', 'Sprechen Sie online mit einer Therapeutin, einem Therapeuten oder Life-Coach. Mit Ihrer Zustimmung schreibt die KI mit. Ihre Fachperson prüft die Notizen, bevor Sie sie sehen.')}</p>
     ${link('find', label('find'))}</div></section>
     <div class="between section"><h2>${t('Meet our providers', 'Unsere Fachpersonen')}</h2>${link('find',t('View all', 'Alle anzeigen'),'plain')}</div>
-    ${cards(people.slice(0,3))}`;
+    ${cards(people.slice(0,3))}
+    <div class="card between section"><div><h3>${t('Are you a therapist or life coach?','Sind Sie Therapeut:in oder Life-Coach?')}</h3><p>${t('Join with your Austrian register entry.','Registrieren Sie sich mit Ihrem österreichischen Registereintrag.')}</p></div><button class="btn" id="join">${label('signup')}${icon('arrow')}</button></div>`;
 }
 function directory() {
   const select = (key, name, items) => `<label>${name}<select id="${key}"><option value="">${t('All','Alle')}</option>${[...new Set(items)].map(value => `<option value="${esc(value)}" ${filters[key] === value ? 'selected' : ''}>${label(value)}</option>`).join('')}</select></label>`;
@@ -145,10 +151,90 @@ function sessionCard(s, highlight) {
     <div class="between">${identity(s)}<a class="btn join" href="#${url}">${icon(s.status === 'review' ? 'lock' : 'video')}${action}</a></div></article>`;
 }
 function sessions(id) {
-  if (pro) return `<h1>${label('appointments')}</h1><div class="stack section">${list.map(s => sessionCard(s)).join('') ||
+  if (pro) return `<div class="between"><h1>${label('appointments')}</h1><div class="row"><strong>${local(account().name)}</strong><button class="plain" id="signout">${label('signout')}</button></div></div><div class="stack section">${list.map(s => sessionCard(s)).join('') ||
     `<p class="card">${t('No appointments yet. Book a session in the Patient view to get started.','Noch keine Termine. Buchen Sie zuerst eine Sitzung in der Patientenansicht.')}</p>`}</div>`;
   return `<div class="between"><h1>${label('sessions')}</h1>${link('find',label('find'),'plain')}</div>
     <div class="stack section">${list.map(s => sessionCard(s,s.id === id)).join('') || `<p class="card">${t('Your bookings and approved summaries will appear here.', 'Hier erscheinen Ihre Buchungen und freigegebenen Zusammenfassungen.')}</p>`}</div>`;
+}
+
+// Provider sign-up and demo sign-in. There are no passwords: this only shows the steps.
+let accounts = [], me = null, shown;
+try { me = sessionStorage.getItem('sukoon.provider'); } catch { /* Storage disabled */ }
+const emptyForm = () => ({name:'', profession:'psychotherapist', number:'', bio:'', languages:['de'], topics:[], entry:false, confidential:false, insured:false});
+let form = emptyForm();
+const account = () => accounts.find(a => a.id === me);
+const professions = {
+  psychotherapist: ['Psychotherapist','Psychotherapeut:in'],
+  psychologist: ['Clinical psychologist','Klinische:r Psycholog:in'],
+  counsellor: ['Psychosocial counsellor / life coach','Psychosoziale:r Berater:in / Life-Coach'],
+};
+const register = profession => profession === 'counsellor' ? t('GISA number (trade register)','GISA-Zahl (Gewerbeinformationssystem)') :
+  t('Entry number in the Ministry of Health’s professional list','Eintragungsnummer in der Berufsliste des Gesundheitsministeriums');
+function signIn(id) {
+  me = id;
+  try { id ? sessionStorage.setItem('sukoon.provider',id) : sessionStorage.removeItem('sukoon.provider'); } catch { /* In memory only */ }
+  history.replaceState(null,'',id ? '#sessions' : '#signin');
+  navigate();
+}
+function signInScreen() {
+  return `<div class="card stack narrow"><h1>${t('Provider sign-in','Anmeldung für Fachpersonen')}</h1>
+    <p>${t('Demo sign-in without a password. Choose who you are. A real version would confirm your identity, for example with ID Austria.', 'Demo-Anmeldung ohne Passwort. Wählen Sie, wer Sie sind. Eine echte Version würde Ihre Identität bestätigen, zum Beispiel mit ID Austria.')}</p>
+    <div class="stack accounts">${accounts.map(a => `<button class="account between" data-id="${esc(a.id)}"><span><strong>${local(a.name)}</strong> ${local(a.title)}</span>${a.status === 'checking' ? `<span class="badge">${label('checking')}</span>` : icon('arrow')}</button>`).join('')}</div>
+    <div class="between"><p>${t('New to Sukoon?','Neu bei Sukoon?')}</p>${link('signup',label('signup'),'plain')}</div></div>`;
+}
+function signUpScreen() {
+  const boxes = (key,values) => `<div class="row">${values.map(v => `<label class="check chip"><input type="checkbox" name="${key}" value="${v}" ${form[key].includes(v) ? 'checked' : ''}>${label(v)}</label>`).join('')}</div>`;
+  const duty = (key,text) => `<label class="check"><input type="checkbox" name="${key}" ${form[key] ? 'checked' : ''}>${text}</label>`;
+  return `<form id="signup" class="card stack narrow"><h1>${t('Join as a provider','Als Fachperson registrieren')}</h1>
+    <p>${t('In Austria, these professions need an entry in an official register. We check it before patients can book you. Use made-up details in this demo.', 'In Österreich brauchen diese Berufe einen Eintrag in einem amtlichen Register. Wir prüfen ihn, bevor Sie gebucht werden können. Verwenden Sie in dieser Demo erfundene Angaben.')}</p>
+    <label>${t('Name and title','Name und Titel')}<input name="name" maxlength="80" autocomplete="off" required value="${esc(form.name)}"></label>
+    <label>${t('Profession','Beruf')}<select name="profession">${Object.entries(professions).map(([key,pair]) => `<option value="${key}" ${form.profession === key ? 'selected' : ''}>${local(pair)}</option>`).join('')}</select></label>
+    <label><span id="register">${register(form.profession)}</span><input name="number" maxlength="30" autocomplete="off" required value="${esc(form.number)}"></label>
+    <div class="stack tight"><h3>${t('Languages','Sprachen')}</h3>${boxes('languages',['de','en','fr'])}</div>
+    <div class="stack tight"><h3>${t('Topics','Themen')}</h3>${boxes('topics',['anxiety','sleep','work','confidence','relationships','stress'])}</div>
+    <label>${t('About you (optional)','Über Sie (optional)')}<textarea name="bio" rows="2" maxlength="300">${esc(form.bio)}</textarea></label>
+    <div class="stack tight"><h3>${t('Please confirm','Bitte bestätigen')}</h3>
+    ${duty('entry',t('My entry is valid and I may practise in Austria.','Mein Eintrag ist gültig und ich darf in Österreich tätig sein.'))}
+    ${duty('confidential',t('I keep everything patients tell me confidential.','Ich behandle alles, was mir anvertraut wird, vertraulich.'))}
+    ${duty('insured',t('I have professional liability insurance.','Ich habe eine Berufshaftpflichtversicherung.'))}</div>
+    <div class="between"><button class="btn">${t('Submit for checking','Zur Prüfung senden')}</button><a class="plain" href="#signin">${t('I already have an account','Ich habe schon ein Konto')}</a></div></form>`;
+}
+function bindSignUp() {
+  const node = $('#signup');
+  node.oninput = node.onchange = () => {
+    const data = new FormData(node);
+    for (const key of ['name','profession','number','bio']) form[key] = data.get(key);
+    for (const key of ['languages','topics']) form[key] = data.getAll(key);
+    for (const key of ['entry','confidential','insured']) form[key] = data.has(key);
+    $('#register').textContent = register(form.profession);
+  };
+  const submit = () => act(() => api.provider.signUp(form), created => {
+    form = emptyForm();
+    signIn(created.id);
+  }, submit);
+  node.onsubmit = event => { event.preventDefault(); submit(); };
+}
+function checkingScreen(a) {
+  return `<div class="card stack narrow"><span class="badge">${label('checking')}</span><h1>${t('We’re checking your entry','Wir prüfen Ihren Eintrag')}</h1>
+    <p><strong>${local(a.name)}</strong> · ${local(a.title)}<br>${register(a.profession)}: <bdi>${esc(a.number)}</bdi></p>
+    <p>${t('Once your entry is confirmed, patients can find and book you.','Sobald Ihr Eintrag bestätigt ist, können Patient:innen Sie finden und buchen.')}</p>
+    <small>${t('This demo doesn’t contact any official register. The button stands in for the person who would check it.', 'Diese Demo fragt kein amtliches Register ab. Der Knopf ersetzt die Person, die den Eintrag prüfen würde.')}</small>
+    <div class="between"><button class="btn" id="verify">${t('Demo: confirm entry','Demo: Eintrag bestätigen')}</button><button class="plain" id="signout">${label('signout')}</button></div></div>`;
+}
+function bindAccount() {
+  for (const button of document.querySelectorAll('.account')) button.onclick = () => signIn(button.dataset.id);
+  if ($('#signup')) bindSignUp();
+  if ($('#signout')) $('#signout').onclick = () => signIn(null);
+  if ($('#verify')) $('#verify').onclick = () => act(() => api.provider.verify(me), navigate, () => $('#verify')?.click());
+  if ($('#join')) $('#join').onclick = () => {
+    setRole(true);
+    me = null;
+    location.hash = 'signup';
+  };
+}
+function setRole(next) {
+  pro = next;
+  try { sessionStorage.setItem('sukoon.view', pro ? 'provider' : 'patient'); } catch { /* In memory only */ }
 }
 
 const groups = {
@@ -590,13 +676,16 @@ async function refresh() {
   loading = true;
   try {
     const needsList = page === 'sessions' || page === 'call';
-    const [providers,settings,data] = await Promise.all([
-      !people.length || page === 'profile' ? api.providers() : people,
+    const [known,providers,settings,data] = await Promise.all([
+      pro ? api.provider.accounts() : [],
+      api.providers(),
       config || api.config(),
       !needsList ? [] : !pro ? api.sessions() : page === 'call' ? api.provider.session(id) : api.provider.sessions(),
     ]);
     if (token !== generation) return;
+    accounts = known;
     people = providers;
+    if (pro && me && !account()) return signIn(null);
     config = settings;
     if (fault?.retry === refresh) notice();
     if (page === 'call') {
@@ -609,8 +698,11 @@ async function refresh() {
       }
       showSession(s);
     } else {
-      if (page === 'sessions' && $('main h1') && JSON.stringify(list) === JSON.stringify(data)) return;
-      list = data;
+      const own = pro ? data.filter(s => s.providerId === me) : data;
+      const next = JSON.stringify([own,account()]);
+      if (page === 'sessions' && $('main h1') && shown === next) return;
+      shown = next;
+      list = own;
       render();
     }
   } catch (error) {
@@ -626,13 +718,12 @@ function header() {
   document.documentElement.lang = t('en','de');
   const brand = t('Sukoon','Sukoon');
   $('header').innerHTML = `<div class="wrap row"><a href="#${pro ? 'sessions' : 'home'}" class="brand"><img src="/icon.svg" alt="" width="37" height="37">${brand}</a>
-    <nav>${(pro ? ['sessions'] : ['home','find','sessions']).map(k => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}>${label(pro ? 'appointments' : k)}</a>`).join('')}</nav>
+    <nav>${(!pro ? ['home','find','sessions'] : me ? ['sessions'] : ['signin','signup']).map(k => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}>${label(pro && k === 'sessions' ? 'appointments' : k)}</a>`).join('')}</nav>
     <div class="roles" role="group" aria-label="${t('Demo view','Demo-Ansicht')}"><button id="patient" aria-pressed="${!pro}">${label('patient')}</button><button id="provider" aria-pressed="${pro}">${label('provider')}</button></div>
     <button id="lang" lang="${t('de','en')}" class="plain">${icon('globe')}${t('Deutsch','English')}</button></div>`;
-  $('footer').textContent = t('Demo only · No accounts or private access. Use fictional details only.', 'Nur eine Demo · Keine Konten und kein Zugriffsschutz. Verwenden Sie nur erfundene Angaben.');
+  $('footer').textContent = t('Demo only · Sign-in isn’t protected. Use fictional details only.', 'Nur eine Demo · Die Anmeldung ist nicht geschützt. Verwenden Sie nur erfundene Angaben.');
   $(pro ? '#patient' : '#provider').onclick = () => {
-    pro = !pro;
-    try { sessionStorage.setItem('sukoon.view', pro ? 'provider' : 'patient'); } catch { /* In memory only */ }
+    setRole(!pro);
     if (page !== 'call') history.replaceState(null,'','#sessions');
     navigate();
   };
@@ -660,9 +751,12 @@ function render() {
   if (session) content = visit(session);
   else if (page === 'find') content = directory();
   else if (page === 'profile' && selected) content = profile(selected);
-  else if (page === 'sessions') content = sessions(id);
+  else if (page === 'signin') content = signInScreen();
+  else if (page === 'signup') content = signUpScreen();
+  else if (page === 'sessions') content = pro && account().status === 'checking' ? checkingScreen(account()) : sessions(id);
   else content = home();
   $('main').innerHTML = content;
+  bindAccount();
   if (session && $('#approve')) bindReview(session);
   for (const task of document.querySelectorAll('.task')) {
     task.onchange = () => saveTask(task,task.checked);
@@ -681,7 +775,9 @@ function navigate() {
   generation++;
   busy = loading = false;
   [page,id] = (location.hash.slice(1) || 'home').split('/');
-  if (pro && page !== 'call') page = 'sessions';
+  if (!pro && ['signin','signup'].includes(page)) page = 'home';
+  if (pro && !me && page !== 'signup') page = 'signin';
+  if (pro && me && page !== 'call') page = 'sessions';
   if (room && (page !== 'call' || id !== room.id)) closeRoom();
   current = null;
   list = [];
