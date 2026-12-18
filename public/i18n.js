@@ -140,6 +140,31 @@ export const api = {
     save();
     return true;
   },
+  draft(id, role) {
+    const s = byId(id);
+    if (role !== 'provider' || s?.status !== 'review') return null;
+    return notes(s);
+  },
+  approve(id, role, sections) {
+    const s = byId(id);
+    if (role !== 'provider' || s?.status !== 'review') return false;
+    const summary = {};
+    for (const key of ['client_said', 'medication', 'next_steps']) {
+      summary[key] = sections[key].map(text => text.trim()).filter(Boolean);
+    }
+    if (providers.find(p => p.id === s.providerId).type === 'coach') summary.medication = [];
+    if (!Object.values(summary).some(lines => lines.length)) return false;
+    Object.assign(s, { status:'approved', approvedAt:new Date().toISOString(), summary, completed:[] });
+    save();
+    return true;
+  },
+  toggle(id, index, checked) {
+    const s = byId(id);
+    if (s?.status !== 'approved' || !s.approvedAt || !s.summary.next_steps[index]) return;
+    s.completed = s.completed.filter(i => i !== index);
+    if (checked) s.completed.push(index);
+    save();
+  },
   providers: () => providers,
   slots,
   sessions: () => records.map(patientSession),

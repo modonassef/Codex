@@ -40,7 +40,8 @@ function portrait(person) {
     <circle cx="50" cy="50" r="50" fill="${bg}"/>
     ${beard ? '' : `<path fill="${scarf ? shirt : hair}" d="M18 89Q24 70 23 40C21-2 77-3 77 36Q76 57 85 88Z"/>`}
     <path fill="${shirt}" d="M7 104Q11 73 41 71H59Q89 73 93 104"/>
-    <path fill="${skin}" d="M41 66V72L34 74Q50 96 66 74L59 72V66ZM30 40C30 9 70 9 70 40V48C67 76 33 76 30 48Z"/>
+    <path fill="${skin}" d="M41 66V72L34 74Q50 96 66 74L59 72V66Z"/>
+    <path fill="${skin}" d="M30 40C30 9 70 9 70 40V48C67 76 33 76 30 48Z"/>
     <path fill="${hair}" d="${beard ? 'M30 49Q16 12 44 14Q74 6 73 32L69 48 63 30Q51 37 36 31ZM31 48Q40 59 50 56Q62 59 69 48C69 80 31 80 31 48' : 'M29 46Q22 16 47 16Q74 14 71 47L57 27Q47 38 32 39Z'}"/>
     <path stroke="#35251f" stroke-width="2.7" stroke-linecap="round" d="M41 44v1m18-1v1"/>
     <path d="M44 55q6 6 12 0" fill="none" stroke="${beard ? '#ffdbc0' : '#7b342d'}" stroke-width="1.7" stroke-linecap="round"/>
@@ -126,6 +127,7 @@ function identity(s) {
   return `<div class="row">${portrait(p)}<div><h3>${local(p.name)}</h3><p>${dateTime(s.start)}</p></div></div>`;
 }
 function sessionCard(s, highlight) {
+  if (s.status === 'approved' && s.approvedAt && s.summary) return approvedCard(s);
   const action = s.status === 'review' ? t('Waiting for approval','بانتظار الاعتماد') : s.status === 'live' ? t('Resume demo call','استئناف المكالمة') : t('Join demo call','انضم للمكالمة التجريبية');
   return `<article class="card stack">${highlight && s.status === 'booked' ? `<strong class="row">${icon('check')}${t('Booking confirmed','تم تأكيد الحجز')}</strong>` : ''}
     <div class="between">${identity(s)}<a class="btn join" href="#call/${s.id}">${icon(s.status === 'review' ? 'lock' : 'video')}${action}</a></div></article>`;
@@ -188,8 +190,72 @@ function bindCall(s) {
   timer = setInterval(tick,1000);
   $('#end').onclick = () => { api.end(s.id); render(); };
 }
+const drafts = new Map();
 function reviewScreen(s) {
-  return `<div class="narrow card stack">${identity(s)}<h1>${t('Waiting for approval','بانتظار الاعتماد')}</h1><p>${noNotes()}</p>${switchRole()}</div>`;
+  const draft = api.draft(s.id,role);
+  if (!draft) return `<div class="narrow card stack">${identity(s)}<h1>${t('Waiting for approval','بانتظار الاعتماد')}</h1><p>${noNotes()}</p>${switchRole()}</div>`;
+  if (!drafts.has(s.id)) drafts.set(s.id,draft);
+  const sections = drafts.get(s.id);
+  const editor = Object.entries(groups).map(([key,title]) => {
+    if (key === 'medication' && provider(s).type === 'coach') return '';
+    return `<section class="editor"><h3>${local(title)}</h3>
+      ${sections[key].map((pair,i) => `<textarea dir="auto" rows="2" maxlength="1500" aria-label="${local(title)} ${i+1}" data-key="${key}" data-index="${i}">${local(pair)}</textarea>`).join('')}
+      <button class="plain add" data-key="${key}">+ ${t('Add a line','أضف سطرًا')}</button></section>`;
+  }).join('');
+  return `<div class="review stack"><div class="between"><small>${icon('lock')}${t('Provider only · Unsent draft','للمختص فقط · مسودة لم تُرسل')}</small>${switchRole()}</div>
+    <h1>${t('Review the patient summary','راجع ملخّص المريض')}</h1>
+    <p>${t('Check each detail against the session. Clear a line to remove it. Only the wording you approve will be shared.', 'تحقّق من كل تفصيل بالمقارنة مع الجلسة. امسح محتوى السطر لحذفه. لن يُشارَك إلا النص الذي تعتمده.')}</p>
+    <div class="card stack">${identity(s)}${editor}
+    <button id="approve" class="btn">${icon('check')}${t('Approve and send','اعتماد وإرسال')}</button></div></div>`;
+}
+function bindReview(s) {
+  const draft = drafts.get(s.id);
+  const sync = () => {
+    $('#approve').disabled = !Object.values(draft).flat().some(pair => t(...pair).trim());
+  };
+  sync();
+  for (const field of document.querySelectorAll('.editor textarea')) {
+    field.oninput = () => {
+      // Never silently translate or replace provider edits on language change.
+      draft[field.dataset.key][field.dataset.index] = [field.value,field.value];
+      sync();
+    };
+  }
+  for (const button of document.querySelectorAll('.add')) {
+    button.onclick = () => {
+      const key = button.dataset.key;
+      const i = draft[key].push(['','']) - 1;
+      render();
+      $(`textarea[data-key="${key}"][data-index="${i}"]`).focus();
+    };
+  }
+  $('#approve').onclick = () => {
+    const dialog = $('dialog');
+    dialog.innerHTML = `<h2 id="dialog-title">${t('Share this summary?', 'هل تريد مشاركة الملخّص؟')}</h2>
+      <p>${t('Confirm you checked all details, including any medication. This version will be locked and visible in My sessions.', 'أكّد أنك تحقّقت من كل التفاصيل، بما فيها أي أدوية. سيُقفل هذا الإصدار ويظهر للمريض في «جلساتي».')}</p>
+      <div class="between"><button class="plain" id="cancel">${t('Keep editing','متابعة التحرير')}</button>
+      <button class="btn" id="send">${t('Approve and send','اعتماد وإرسال')}</button></div>`;
+    $('#cancel').onclick = () => dialog.close();
+    $('#send').onclick = () => {
+      const sections = Object.fromEntries(Object.entries(draft).map(([key,lines]) => [key,lines.map(pair => t(...pair))]));
+      dialog.close();
+      if (!api.approve(s.id,role,sections)) return;
+      drafts.delete(s.id);
+      role = 'patient';
+      location.hash = `sessions/${s.id}`;
+    };
+    dialog.showModal();
+  };
+}
+function approvedCard(s) {
+  const content = Object.entries(groups).map(([key,title]) => {
+    const lines = s.summary[key];
+    if (!lines.length) return '';
+    if (key !== 'next_steps') return `<section><h3>${local(title)}</h3>${lines.map(line => `<p dir="auto">${esc(line)}</p>`).join('')}</section>`;
+    return `<section><div class="between"><h3>${local(title)}</h3><small aria-live="polite">${s.completed.length} / ${lines.length}</small></div>
+      ${lines.map((line,i) => `<label class="check"><input class="task" type="checkbox" data-id="${esc(s.id)}" value="${i}" ${s.completed.includes(i) ? 'checked' : ''}><span dir="auto">${esc(line)}</span></label>`).join('')}</section>`;
+  }).join('');
+  return `<article class="card stack approved"><div class="between">${identity(s)}<strong class="badge">${t('Approved summary','ملخّص معتمد')}</strong></div><div class="summary">${content}</div></article>`;
 }
 function visit(s) {
   if (s.status === 'review') return reviewScreen(s);
@@ -217,6 +283,14 @@ function render() {
   else if (page === 'sessions') content = sessions(id);
   else content = home();
   $('main').innerHTML = content;
+  if (session && $('#approve')) bindReview(session);
+  for (const task of document.querySelectorAll('.task')) {
+    task.onchange = () => {
+      api.toggle(task.dataset.id,Number(task.value),task.checked);
+      const section = task.closest('section');
+      section.querySelector('small').textContent = `${section.querySelectorAll(':checked').length} / ${section.querySelectorAll('.task').length}`;
+    };
+  }
   if (session && ['live','booked'].includes(session.status)) bindCall(session);
   if ($('#provider')) $('#provider').onclick = () => { role = 'provider'; render(); };
   if ($('#patient')) $('#patient').onclick = () => { role = 'patient'; render(); };

@@ -115,6 +115,21 @@ input[type=checkbox] { width:20px; height:20px; accent-color:var(--green); flex:
 #end { background:#ffe1d7; color:#7f3022; margin-top:22px }
 #end:hover { background:white }
 #live p { margin-top:6px }
+.review { width:min(100%,820px); margin-inline:auto }
+.review h1 { font-size:clamp(30px,3.6vw,42px) }
+textarea { resize:vertical; line-height:1.45; color:var(--ink) }
+.editor { display:grid; gap:10px }
+.editor textarea { margin:0 }
+.summary { display:grid; gap:18px; padding-top:22px; border-top:1px solid var(--line) }
+.summary p,.summary label { margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere }
+.summary label { font-weight:400 }
+.summary label:has(:checked) { color:var(--muted); text-decoration:line-through; background:var(--cream) }
+.summary span { min-width:0 }
+.approved { max-width:840px }
+dialog { width:min(90%,470px); color:var(--ink) }
+dialog::backdrop { background:#112f28a1 }
+dialog p { margin-block:18px }
+#approve { margin-inline-start:auto }
 @media(max-width:760px) {
   .stage { gap:10px }
   .stage .portrait,#end { margin-top:0 }
