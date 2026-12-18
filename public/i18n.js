@@ -71,6 +71,41 @@ const providers = [
     times: [9, 12, 17],
   },
 ];
+// Keep fictional data in this demo tab, never in URLs or the server's clinical notes.
+const key = 'sukoon.sessions.v1';
+let records = [];
+try { records = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch { /* Storage unavailable */ }
+function save() {
+  try { sessionStorage.setItem(key, JSON.stringify(records)); } catch { /* In-memory demo */ }
+}
+function slots(providerId) {
+  const provider = providers.find(p => p.id === providerId);
+  const dates = [];
+  for (let day = 1; day <= 5; day++) {
+    for (const hour of provider.times) {
+      const date = new Date();
+      date.setDate(date.getDate() + day);
+      date.setHours(hour, 0, 0, 0);
+      const start = date.toISOString();
+      if (!records.some(s => s.start === start)) dates.push(start);
+    }
+  }
+  return dates;
+}
+function patientSession({ id, providerId, start, status, approvedAt, summary, completed }) {
+  const info = { id, providerId, start, status };
+  if (status !== 'approved' || !approvedAt) return info;
+  return structuredClone({ ...info, approvedAt, summary, completed });
+}
 export const api = {
   providers: () => providers,
+  slots,
+  sessions: () => records.map(patientSession),
+  book({ providerId, start }) {
+    if (!slots(providerId).includes(start)) return null;
+    const session = { id: crypto.randomUUID(), providerId, start, status: 'booked' };
+    records.unshift(session);
+    save();
+    return patientSession(session);
+  },
 };

@@ -40,7 +40,7 @@ function portrait(person) {
     <circle cx="50" cy="50" r="50" fill="${bg}"/>
     ${beard ? '' : `<path fill="${scarf ? shirt : hair}" d="M18 89Q24 70 23 40C21-2 77-3 77 36Q76 57 85 88Z"/>`}
     <path fill="${shirt}" d="M7 104Q11 73 41 71H59Q89 73 93 104"/>
-    <path fill="${skin}" d="M41 60V72L34 74Q50 96 66 74L59 72V60M30 40C30 9 70 9 70 40V48C67 79 33 79 30 48"/>
+    <path fill="${skin}" d="M41 66V72L34 74Q50 96 66 74L59 72V66ZM30 40C30 9 70 9 70 40V48C67 76 33 76 30 48Z"/>
     <path fill="${hair}" d="${beard ? 'M30 49Q16 12 44 14Q74 6 73 32L69 48 63 30Q51 37 36 31ZM31 48Q40 59 50 56Q62 59 69 48C69 80 31 80 31 48' : 'M29 46Q22 16 47 16Q74 14 71 47L57 27Q47 38 32 39Z'}"/>
     <path stroke="#35251f" stroke-width="2.7" stroke-linecap="round" d="M41 44v1m18-1v1"/>
     <path d="M44 55q6 6 12 0" fill="none" stroke="${beard ? '#ffdbc0' : '#7b342d'}" stroke-width="1.7" stroke-linecap="round"/>
@@ -83,8 +83,57 @@ function profile(p) {
     <div class="split"><section class="stack intro">${portrait(p)}<h1>${local(p.name)}</h1><strong>${local(p.title)}</strong>
     <p>${local(p.bio)}</p>${tags(p)}<small>${languages(p)}</small></section>${booking(p)}</div>`;
 }
-function booking() { return ''; }
-function sessions() { return `<h1>${label('sessions')}</h1><div class="section">${link('find',label('find'))}</div>`; }
+const format = (date, options) => new Date(date).toLocaleString(t('en-US','ar-EG'), options);
+const clock = date => format(date, {hour:'numeric', minute:'2-digit'});
+const dateTime = date => `${format(date,{weekday:'short',month:'short',day:'numeric'})} · ${clock(date)}`;
+const dayKey = date => new Date(date).toDateString();
+const provider = s => people.find(p => p.id === s.providerId);
+let selectedDay, slot;
+function booking(p) {
+  const available = api.slots(p.id);
+  const days = [...new Map(available.map(date => [dayKey(date), date])).values()];
+  if (!days.length) return `<p class="card">${t('No openings this week.', 'لا توجد مواعيد هذا الأسبوع.')}</p>`;
+  if (!days.some(date => dayKey(date) === selectedDay)) selectedDay = dayKey(days[0]);
+  if (!available.includes(slot)) slot = null;
+  return `<section class="card stack booking"><h2>${t('Book a session','احجز جلسة')}</h2>
+    <small>${icon('video')}${t('50 min · Online · Your local time','٥٠ دقيقة · عبر الإنترنت · بتوقيتك المحلي')}</small>
+    <div class="days">${days.map(date => `<button data-day="${date}" aria-pressed="${dayKey(date) === selectedDay}">${format(date,{weekday:'short'})}<b>${format(date,{day:'numeric'})}</b></button>`).join('')}</div>
+    <div class="row">${available.filter(date => dayKey(date) === selectedDay).map(date => `<button class="time" data-time="${date}" aria-pressed="${slot === date}">${clock(date)}</button>`).join('')}</div>
+    <p aria-live="polite">${slot ? dateTime(slot) : t('Choose a time to continue.','اختر وقتًا للمتابعة.')}</p>
+    <button class="btn" id="book" ${slot ? '' : 'disabled'}>${t('Confirm booking','تأكيد الحجز')}${icon('calendar')}</button></section>`;
+}
+function bindBooking(p) {
+  if (!$('.booking')) return;
+  $('.booking').onclick = ({target}) => {
+    const button = target.closest('button');
+    if (!button) return;
+    if (button.id === 'book') {
+      const booked = api.book({providerId:p.id, start:slot});
+      selectedDay = slot = null;
+      if (booked) location.hash = `sessions/${booked.id}`;
+      else render();
+      return;
+    }
+    if (button.dataset.day) selectedDay = dayKey(button.dataset.day);
+    slot = button.dataset.time;
+    $('.booking').outerHTML = booking(p);
+    bindBooking(p);
+    $(slot ? '.time[aria-pressed=true]' : '.days [aria-pressed=true]').focus({preventScroll:true});
+  };
+}
+function identity(s) {
+  const p = provider(s);
+  return `<div class="row">${portrait(p)}<div><h3>${local(p.name)}</h3><p>${dateTime(s.start)}</p></div></div>`;
+}
+function sessionCard(s, highlight) {
+  return `<article class="card stack">${highlight ? `<strong class="row">${icon('check')}${t('Booking confirmed','تم تأكيد الحجز')}</strong>` : ''}
+    <div class="between">${identity(s)}<a class="btn join" href="#call/${s.id}">${icon('video')}${t('Join demo call','انضم للمكالمة التجريبية')}</a></div></article>`;
+}
+function sessions(id) {
+  const list = api.sessions();
+  return `<div class="between"><h1>${label('sessions')}</h1>${link('find',label('find'),'plain')}</div>
+    <div class="stack section">${list.map(s => sessionCard(s,s.id === id)).join('') || `<p class="card">${t('Your bookings and approved summaries will appear here.', 'ستظهر هنا حجوزاتك وملخّصاتك المعتمدة.')}</p>`}</div>`;
+}
 
 function render() {
   const [page = 'home', id] = (location.hash.slice(1) || 'home').split('/');
@@ -97,7 +146,8 @@ function render() {
     <nav>${['home','find','sessions'].map(k => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}>${label(k)}</a>`).join('')}</nav>
     <button id="lang" lang="${t('ar','en')}" class="plain">${icon('globe')}${t('العربية','English')}</button></div>`;
   $('footer').textContent = t('Interactive demo · Fictional people and sessions only', 'نسخة تجريبية تفاعلية · جميع الأشخاص والجلسات خيالية');
-  $('main').innerHTML = page === 'find' ? directory() : page === 'profile' && selected ? profile(selected) : page === 'sessions' ? sessions() : home();
+  $('main').innerHTML = page === 'find' ? directory() : page === 'profile' && selected ? profile(selected) : page === 'sessions' ? sessions(id) : home();
+  if (page === 'profile' && selected) bindBooking(selected);
   if (page === 'find') {
     results();
     $('.filters').onchange = ({target}) => { filters[target.id] = target.value; results(); };
