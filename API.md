@@ -16,14 +16,14 @@ There are no accounts in this demo. The patient routes never return a draft, tra
    "name": ["en", "de"], "title": ["en", "de"], "bio": ["en", "de"],
    "slots": ["2026-12-19T09:00:00.000Z"] }]
 ```
-`slots` are the free start times.
+`slots` are the free start times. `price` is the made-up price per session in euros.
 
 ## Patient
 
 A patient session:
 ```json
 { "id": "…", "providerId": "nour", "start": "ISO", "status": "booked|live|review|approved", "startedAt": "ISO or null",
-  "approvedAt": "ISO", "summary": { "client_said": ["…"], "medication": ["…"], "next_steps": ["…"] }, "completed": [0] }
+  "approvedAt": "ISO", "summary": { "complaints": ["…"], "client_said": ["…"], "medication": ["…"], "next_steps": ["…"] }, "completed": [0] }
 ```
 `approvedAt`, `summary` and `completed` exist only when `status` is `approved`.
 
@@ -63,7 +63,7 @@ A provider session has everything in a patient session except `summary` rules, p
 { "transcript": [{ "speaker": "patient|provider|null", "text": "…" }],
   "notes": {
     "sections": {
-      "client_said": [{ "text": "…", "heard": "exact words from the call, or null" }],
+      "complaints": [], "client_said": [{ "text": "…", "heard": "exact words from the call, or null" }],
       "medication": [], "next_steps": [] },
     "questions": ["Was it 50 or 100 mg?"],
     "safety": ["exact worrying words from the call"] },
@@ -78,9 +78,9 @@ A provider session has everything in a patient session except `summary` rules, p
 | Route | Body | Returns |
 |---|---|---|
 | `GET /api/provider/accounts` | | demo accounts: `{ id, name, title, type, profession, number, status }`. `status` is `checking` or `verified` |
-| `POST /api/provider/accounts` | `{ name, profession, number, bio, languages, topics, entry, confidential, insured }` | the new account, `checking`. Patients can't see it yet |
+| `POST /api/provider/accounts` | `{ name, profession, number, price, bio, languages, topics, entry, confidential, insured }` | the new account, `checking`. Patients can't see it yet |
 | `POST /api/provider/accounts/:id/verify` | `{}` | the account, now `verified` and bookable. Stands in for a manual check |
 | `GET /api/provider/sessions` | | all provider sessions, newest first |
 | `GET /api/provider/sessions/:id` | | one; poll it every 1.5 s during a call and while `working` |
 | `POST /api/provider/sessions/:id/draft` | `{}` | makes the draft again after a problem |
-| `POST /api/provider/sessions/:id/approve` | `{ sections: { client_said: ["…"], medication: [], next_steps: [] } }` | the approved session. It is locked after this |
+| `POST /api/provider/sessions/:id/approve` | `{ sections: { complaints: ["…"], client_said: ["…"], medication: [], next_steps: [] } }` | the approved session. It is locked after this |

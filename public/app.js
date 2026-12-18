@@ -33,7 +33,7 @@ let people = [], list = [], current, config;
 let pro = false;
 try { pro = sessionStorage.getItem('sukoon.view') === 'provider'; } catch { /* Storage disabled */ }
 const routeId = id => esc(encodeURIComponent(id));
-const filters = { type: '', topic: '', language: '' };
+const filters = { search: '', type: '', topic: '', language: '', price: '' };
 
 function portrait(person) {
   if (person.joined) {
@@ -61,11 +61,14 @@ function portrait(person) {
   </svg>`;
 }
 const languages = p => `${icon('globe')}${p.languages.map(label).join(', ')}`;
-const tags = p => `<div class="row tags">${p.topics.map(k => `<span>${label(k)}</span>`).join('')}</div>`;
+const euros = amount => new Intl.NumberFormat(t('en-US','de-AT'),{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(amount);
+const price = p => p.price ? `<strong class="price">${euros(p.price)} <span>/ ${t('50 min','50 Min.')}</span></strong>` : '';
+const tags = p => `<div class="helps">${t('Helps with','Hilft bei')}</div><div class="row tags">${p.topics.map(k => `<span>${label(k)}</span>`).join('')}</div>`;
 function cards(list) {
   return `<div class="grid">${list.map(p => `<a href="#profile/${routeId(p.id)}" class="card person">
-    <div class="row">${portrait(p)}<div><h3>${local(p.name)}</h3><p>${label(p.type)}</p></div></div>
-    ${tags(p)}<div class="between"><small>${languages(p)}</small><span class="round">${icon('arrow')}</span></div>
+    <div class="row">${portrait(p)}<div><h3>${local(p.name)}</h3><p>${local(p.title)}</p></div></div>
+    ${p.bio[0] ? `<p class="about">${local(p.bio)}</p>` : ''}<div>${tags(p)}</div><small>${languages(p)}</small>
+    <div class="between">${price(p) || '<span></span>'}<span class="round">${icon('arrow')}</span></div>
   </a>`).join('')}</div>`;
 }
 function home() {
@@ -80,21 +83,28 @@ function home() {
 function directory() {
   const select = (key, name, items) => `<label>${name}<select id="${key}"><option value="">${t('All','Alle')}</option>${[...new Set(items)].map(value => `<option value="${esc(value)}" ${filters[key] === value ? 'selected' : ''}>${label(value)}</option>`).join('')}</select></label>`;
   return `<h1>${label('find')}</h1><div class="filters">
+    <label class="search">${t('Search','Suche')}<input id="search" type="search" autocomplete="off" maxlength="80" placeholder="${t('Name, topic or description','Name, Thema oder Beschreibung')}" value="${esc(filters.search)}"></label>
     ${select('type',t('Provider type','Art der Begleitung'),['therapist','coach'])}
     ${select('topic',t('Topic','Thema'),people.flatMap(p => p.topics))}
     ${select('language',t('Language','Sprache'),people.flatMap(p => p.languages))}
+    <label>${t('Price per session','Preis pro Sitzung')}<select id="price"><option value="">${t('Any price','Alle Preise')}</option>${[75,85,95].map(max => `<option value="${max}" ${filters.price === String(max) ? 'selected' : ''}>${t('Up to','Bis')} ${euros(max)}</option>`).join('')}</select></label>
     <button id="reset" class="plain">${t('Clear filters','Filter zurücksetzen')}</button>
   </div><div id="results" aria-live="polite"></div>`;
 }
 function results() {
-  const {type,topic,language} = filters;
-  const list = people.filter(p => (!type || p.type === type) && (!topic || p.topics.includes(topic)) && (!language || p.languages.includes(language)));
+  const {type,topic,language,price:max} = filters;
+  const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = p => {
+    const all = [...p.name,...p.title,...p.bio,...[p.type,...p.topics,...p.languages].flatMap(k => labels[k] || k)].join(' ').toLowerCase();
+    return words.every(word => all.includes(word));
+  };
+  const list = people.filter(p => (!type || p.type === type) && (!topic || p.topics.includes(topic)) && (!language || p.languages.includes(language)) && (!max || p.price <= Number(max)) && found(p));
   $('#results').innerHTML = list.length ? cards(list) : `<p class="card">${t('No matches. Try a different topic or language.', 'Keine Treffer. Versuchen Sie ein anderes Thema oder eine andere Sprache.')}</p>`;
 }
 function profile(p) {
   return `<a class="plain back" href="#find">${icon('arrow')}${label('find')}</a>
     <div class="split"><section class="stack intro">${portrait(p)}<h1>${local(p.name)}</h1><strong>${local(p.title)}</strong>
-    <p>${local(p.bio)}</p>${tags(p)}<small>${languages(p)}</small></section>${booking(p)}</div>`;
+    <p>${local(p.bio)}</p><div>${tags(p)}</div>${price(p)}<small>${languages(p)}</small></section>${booking(p)}</div>`;
 }
 const format = (date, options) => new Date(date).toLocaleString(t('en-US','de-AT'), options);
 const clock = date => format(date, {hour:'numeric', minute:'2-digit'});
@@ -160,7 +170,7 @@ function sessions(id) {
 // Provider sign-up and demo sign-in. There are no passwords: this only shows the steps.
 let accounts = [], me = null, shown;
 try { me = sessionStorage.getItem('sukoon.provider'); } catch { /* Storage disabled */ }
-const emptyForm = () => ({name:'', profession:'psychotherapist', number:'', bio:'', languages:['de'], topics:[], entry:false, confidential:false, insured:false});
+const emptyForm = () => ({name:'', profession:'psychotherapist', number:'', price:'', bio:'', languages:['de'], topics:[], entry:false, confidential:false, insured:false});
 let form = emptyForm();
 const account = () => accounts.find(a => a.id === me);
 const professions = {
@@ -190,9 +200,10 @@ function signUpScreen() {
     <label>${t('Name and title','Name und Titel')}<input name="name" maxlength="80" autocomplete="off" required value="${esc(form.name)}"></label>
     <label>${t('Profession','Beruf')}<select name="profession">${Object.entries(professions).map(([key,pair]) => `<option value="${key}" ${form.profession === key ? 'selected' : ''}>${local(pair)}</option>`).join('')}</select></label>
     <label><span id="register">${register(form.profession)}</span><input name="number" maxlength="30" autocomplete="off" required value="${esc(form.number)}"></label>
+    <label>${t('Price per session (€)','Preis pro Sitzung (€)')}<input name="price" type="number" min="1" max="500" step="1" required value="${esc(form.price)}"></label>
     <div class="stack tight"><h3>${t('Languages','Sprachen')}</h3>${boxes('languages',['de','en','fr'])}</div>
     <div class="stack tight"><h3>${t('Topics','Themen')}</h3>${boxes('topics',['anxiety','sleep','work','confidence','relationships','stress'])}</div>
-    <label>${t('About you (optional)','Über Sie (optional)')}<textarea name="bio" rows="2" maxlength="300">${esc(form.bio)}</textarea></label>
+    <label>${t('About you (optional)','Über Sie und Ihre Arbeitsweise (optional)')}<textarea name="bio" rows="2" maxlength="300">${esc(form.bio)}</textarea></label>
     <div class="stack tight"><h3>${t('Please confirm','Bitte bestätigen')}</h3>
     ${duty('entry',t('My entry is valid and I may practise in Austria.','Mein Eintrag ist gültig und ich darf in Österreich tätig sein.'))}
     ${duty('confidential',t('I keep everything patients tell me confidential.','Ich behandle alles, was mir anvertraut wird, vertraulich.'))}
@@ -203,7 +214,7 @@ function bindSignUp() {
   const node = $('#signup');
   node.oninput = node.onchange = () => {
     const data = new FormData(node);
-    for (const key of ['name','profession','number','bio']) form[key] = data.get(key);
+    for (const key of ['name','profession','number','price','bio']) form[key] = data.get(key);
     for (const key of ['languages','topics']) form[key] = data.getAll(key);
     for (const key of ['entry','confidential','insured']) form[key] = data.has(key);
     $('#register').textContent = register(form.profession);
@@ -238,9 +249,10 @@ function setRole(next) {
 }
 
 const groups = {
-  client_said: ['Key points','Wichtige Punkte'],
+  complaints: ['Main concerns','Hauptbeschwerden'],
+  client_said: ['Session summary','Zusammenfassung der Sitzung'],
   medication: ['Medication mentioned','Erwähnte Medikamente'],
-  next_steps: ['Exercises & next steps','Übungen & nächste Schritte'],
+  next_steps: ['Recommended exercises & next steps','Empfohlene Übungen & nächste Schritte'],
 };
 const noNotes = () => t('Only your provider can see the draft. You’ll get a summary after approval.', 'Den Entwurf sieht nur Ihre Fachperson. Nach der Freigabe erhalten Sie die Zusammenfassung.');
 const sharedMic = () => t('This demo uses one shared microphone. It doesn’t connect two devices yet. Camera video stays on this device.', 'Diese Demo nutzt ein gemeinsames Mikrofon und verbindet noch keine zwei Geräte. Das Kamerabild bleibt auf diesem Gerät.');
@@ -774,6 +786,7 @@ function render() {
   if (page === 'profile' && selected) bindBooking(selected);
   if (page === 'find') {
     results();
+    $('#search').oninput = ({target}) => { filters.search = target.value; results(); };
     $('.filters').onchange = ({target}) => { filters[target.id] = target.value; results(); };
     $('#reset').onclick = () => { for (const key in filters) filters[key] = ''; render(); };
   }

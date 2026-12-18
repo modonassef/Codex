@@ -57,7 +57,7 @@ async function fakeOpenAI({ draft, heard = "", status = 200 }) {
   }));
   return { calls, url };
 }
-const draftOf = (parts) => ({ client_said: [], medication: [], next_steps: [], questions: [], safety_mentions: [], ...parts });
+const draftOf = (parts) => ({ complaints: [], client_said: [], medication: [], next_steps: [], questions: [], safety_mentions: [], ...parts });
 
 async function book(url, providerId = "nour") {
   const provider = (await get(`${url}/api/providers`)).find(({ id }) => id === providerId);
@@ -104,6 +104,7 @@ test("every prepared note in the sample calls quotes words from that call", () =
       const { sections } = checkDraft(call.lines, preparedDraft(call, call.lines.length));
       for (const name of SECTIONS) for (const line of sections[name]) assert.ok(line.heard, `${type} ${locale}: ${line.text}`);
       assert.ok(sections.next_steps.length);
+      assert.ok(sections.complaints.length);
       assert.equal(sections.medication.length > 0, type === "therapist");
     }
   }
@@ -155,7 +156,7 @@ test("without a key, the sample call gives prepared notes that the patient only 
   await post(`${url}/api/sessions/${id}/tasks`, { index: 1, checked: true });
   assert.equal((await post(`${url}/api/sessions/${id}/tasks`, { index: 9, checked: true })).status, 400);
   const [session] = await get(`${url}/api/sessions`);
-  assert.deepEqual(session.summary, { client_said: ["You slept better on Sunday."], medication: [], next_steps: ["Write down one worry.", "Breathe."] });
+  assert.deepEqual(session.summary, { complaints: [], client_said: ["You slept better on Sunday."], medication: [], next_steps: ["Write down one worry.", "Breathe."] });
   assert.deepEqual(session.completed, [1]);
   assert.ok(!("transcript" in session) && !("notes" in session));
 });
@@ -205,10 +206,10 @@ test("a new provider can only be booked once their entry is confirmed", async ()
   const dataFile = join(dir, "signup.json");
   const url = await startApp({ dataFile });
   const form = {
-    name: "Mag. Test Person", profession: "counsellor", number: "12345678", languages: ["de", "xx"], topics: ["work"],
+    name: "Mag. Test Person", profession: "counsellor", number: "12345678", price: "80", languages: ["de", "xx"], topics: ["work"],
     entry: true, confidential: true, insured: true, status: "verified",
   };
-  for (const missing of [{ name: " " }, { number: "none" }, { profession: "constructor" }, { languages: [] }, { topics: "work" }, { insured: false }]) {
+  for (const missing of [{ name: " " }, { number: "none" }, { profession: "constructor" }, { languages: [] }, { price: "free" }, { price: 0 }, { topics: "work" }, { insured: false }]) {
     assert.equal((await post(`${url}/api/provider/accounts`, { ...form, ...missing })).body.code, "signup_incomplete", JSON.stringify(missing));
   }
   const { body: account } = await post(`${url}/api/provider/accounts`, form);

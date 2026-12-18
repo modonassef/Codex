@@ -200,3 +200,10 @@ summary { cursor:pointer; font-weight:600 }
 .account strong { color:var(--ink); margin-inline-end:8px }
 .account:hover { border-color:var(--green); background:var(--sage) }
 .narrow > .badge { align-self:flex-start }
+.helps { font-size:.85rem; font-weight:600; margin-bottom:7px }
+.about { font-size:.96rem }
+.price { font-size:1.2rem }
+.price span { font-size:.88rem; font-weight:400; color:var(--muted) }
+.filters .search { grid-column:1 / -1 }
+.filters { grid-template-columns:repeat(4,minmax(0,1fr)) auto }
+@media(max-width:1000px) { .filters { grid-template-columns:repeat(2,minmax(0,1fr)) } }
