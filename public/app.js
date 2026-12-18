@@ -252,7 +252,7 @@ function approvedCard(s) {
     const lines = s.summary[key];
     if (!lines.length) return '';
     if (key !== 'next_steps') return `<section><h3>${local(title)}</h3>${lines.map(line => `<p dir="auto">${esc(line)}</p>`).join('')}</section>`;
-    return `<section><div class="between"><h3>${local(title)}</h3><small aria-live="polite">${s.completed.length} / ${lines.length}</small></div>
+    return `<section><div class="between"><h3>${local(title)}</h3><small dir="ltr" aria-live="polite">${s.completed.length} / ${lines.length}</small></div>
       ${lines.map((line,i) => `<label class="check"><input class="task" type="checkbox" data-id="${esc(s.id)}" value="${i}" ${s.completed.includes(i) ? 'checked' : ''}><span dir="auto">${esc(line)}</span></label>`).join('')}</section>`;
   }).join('');
   return `<article class="card stack approved"><div class="between">${identity(s)}<strong class="badge">${t('Approved summary','ملخّص معتمد')}</strong></div><div class="summary">${content}</div></article>`;
