@@ -126,8 +126,9 @@ function identity(s) {
   return `<div class="row">${portrait(p)}<div><h3>${local(p.name)}</h3><p>${dateTime(s.start)}</p></div></div>`;
 }
 function sessionCard(s, highlight) {
-  return `<article class="card stack">${highlight ? `<strong class="row">${icon('check')}${t('Booking confirmed','تم تأكيد الحجز')}</strong>` : ''}
-    <div class="between">${identity(s)}<a class="btn join" href="#call/${s.id}">${icon('video')}${t('Join demo call','انضم للمكالمة التجريبية')}</a></div></article>`;
+  const action = s.status === 'review' ? t('Waiting for approval','بانتظار الاعتماد') : s.status === 'live' ? t('Resume demo call','استئناف المكالمة') : t('Join demo call','انضم للمكالمة التجريبية');
+  return `<article class="card stack">${highlight && s.status === 'booked' ? `<strong class="row">${icon('check')}${t('Booking confirmed','تم تأكيد الحجز')}</strong>` : ''}
+    <div class="between">${identity(s)}<a class="btn join" href="#call/${s.id}">${icon(s.status === 'review' ? 'lock' : 'video')}${action}</a></div></article>`;
 }
 function sessions(id) {
   const list = api.sessions();
@@ -135,10 +136,73 @@ function sessions(id) {
     <div class="stack section">${list.map(s => sessionCard(s,s.id === id)).join('') || `<p class="card">${t('Your bookings and approved summaries will appear here.', 'ستظهر هنا حجوزاتك وملخّصاتك المعتمدة.')}</p>`}</div>`;
 }
 
+// A role switch is for the fictional demo only. Never select provider mode from a URL.
+let role = 'patient';
+let timer;
+const groups = {
+  client_said: ['Key points','النقاط المهمة'],
+  medication: ['Medication mentioned','الأدوية المذكورة'],
+  next_steps: ['Exercises & next steps','التمارين والخطوات التالية'],
+};
+const noNotes = () => t('Only your provider can see the draft. You’ll get a summary after approval.', 'المسودة متاحة للمختص فقط. سيصلك الملخّص بعد اعتماده.');
+function switchRole() {
+  const patient = role === 'patient';
+  return `<button class="plain" id="${patient ? 'provider' : 'patient'}">${patient ? t('Demo: switch to provider','تجربة: التبديل إلى المختص') : t('Demo: switch to patient','تجربة: التبديل إلى المريض')}</button>`;
+}
+function callScreen(s) {
+  const p = provider(s);
+  if (s.status === 'booked') {
+    return `<div class="card stack narrow">${identity(s)}<h1>${t('Before we start','قبل أن نبدأ')}</h1>
+      <p>${t('With your permission, AI will draft key points, medication mentions and exercises for your provider to review.', 'بإذنك، سيُعدّ الذكاء الاصطناعي مسودة بالنقاط المهمة والأدوية المذكورة والتمارين ليراجعها المختص.')}</p>
+      <p>${noNotes()}</p>
+      <small>${icon('video')}${t('Simulated call. No audio or video is captured. The fictional provider has agreed.', 'مكالمة تجريبية دون تسجيل صوت أو فيديو. وافق المختص الافتراضي مسبقًا.')}</small>
+      <label class="check"><input type="checkbox" id="consent">${t('I agree to AI note-taking for this session.', 'أوافق على تدوين الملاحظات بالذكاء الاصطناعي لهذه الجلسة.')}</label>
+      <div class="row"><button id="start" class="btn" disabled>${t('Start demo call','ابدأ المكالمة التجريبية')}</button>
+      <a href="#sessions" class="plain">${t('Not now','ليس الآن')}</a></div></div>`;
+  }
+  return `<div class="between"><h1>${t('Session room','غرفة الجلسة')}</h1>${switchRole()}</div>
+    <div class="split section"><section class="stage stack">
+      <div class="between"><span>${icon('video')} ${t('Demo call','مكالمة تجريبية')}</span><bdi id="clock"></bdi></div>
+      ${portrait(p)}<h2>${local(p.name)}</h2><button class="btn" id="end">${t('End call','إنهاء المكالمة')}</button></section>
+      <div class="card stack">${role === 'patient' ? `<h3 class="row">${icon('lock')}${t('Patient view','واجهة المريض')}</h3><p>${noNotes()}</p>` :
+        `<small>${icon('lock')}${t('Provider only · Simulated AI','للمختص فقط · محاكاة الذكاء الاصطناعي')}</small><h2>${t('Live notes','ملاحظات مباشرة')}</h2><div class="stack" id="live" aria-live="polite"></div>`}
+      </div></div>`;
+}
+function bindCall(s) {
+  if (s.status === 'booked') {
+    $('#consent').onchange = () => { $('#start').disabled = !$('#consent').checked; };
+    $('#start').onclick = () => { if (api.begin(s.id, $('#consent').checked)) render(); };
+    return;
+  }
+  let previous = '';
+  function tick() {
+    const live = api.live(s.id,role);
+    if (!live || !$('#clock')) return clearInterval(timer);
+    $('#clock').textContent = [Math.floor(live.seconds/60),live.seconds%60].map(n => String(n).padStart(2,'0')).join(':');
+    if (!live.sections || !$('#live')) return;
+    const html = Object.entries(groups).map(([key,title]) => `<section><h3>${local(title)}</h3>
+      ${live.sections[key].map(line => `<p>${local(line)}</p>`).join('') || `<p>${t('Nothing noted yet','لا توجد ملاحظات بعد')}</p>`}</section>`).join('');
+    if (previous !== html) $('#live').innerHTML = previous = html;
+  }
+  tick();
+  timer = setInterval(tick,1000);
+  $('#end').onclick = () => { api.end(s.id); render(); };
+}
+function reviewScreen(s) {
+  return `<div class="narrow card stack">${identity(s)}<h1>${t('Waiting for approval','بانتظار الاعتماد')}</h1><p>${noNotes()}</p>${switchRole()}</div>`;
+}
+function visit(s) {
+  if (s.status === 'review') return reviewScreen(s);
+  if (s.status === 'approved') return sessions();
+  return callScreen(s);
+}
+
 function render() {
+  clearInterval(timer);
   const [page = 'home', id] = (location.hash.slice(1) || 'home').split('/');
+  const session = page === 'call' && api.sessions().find(s => s.id === id);
   const selected = people.find(p => p.id === id);
-  const active = page === 'profile' ? 'find' : page;
+  const active = page === 'profile' ? 'find' : session ? 'sessions' : page;
   document.documentElement.lang = t('en','ar');
   document.documentElement.dir = t('ltr','rtl');
   const brand = t('Sukoon','سكون');
@@ -146,7 +210,16 @@ function render() {
     <nav>${['home','find','sessions'].map(k => `<a href="#${k}" ${active === k ? 'aria-current="page"' : ''}>${label(k)}</a>`).join('')}</nav>
     <button id="lang" lang="${t('ar','en')}" class="plain">${icon('globe')}${t('العربية','English')}</button></div>`;
   $('footer').textContent = t('Interactive demo · Fictional people and sessions only', 'نسخة تجريبية تفاعلية · جميع الأشخاص والجلسات خيالية');
-  $('main').innerHTML = page === 'find' ? directory() : page === 'profile' && selected ? profile(selected) : page === 'sessions' ? sessions(id) : home();
+  let content;
+  if (session) content = visit(session);
+  else if (page === 'find') content = directory();
+  else if (page === 'profile' && selected) content = profile(selected);
+  else if (page === 'sessions') content = sessions(id);
+  else content = home();
+  $('main').innerHTML = content;
+  if (session && ['live','booked'].includes(session.status)) bindCall(session);
+  if ($('#provider')) $('#provider').onclick = () => { role = 'provider'; render(); };
+  if ($('#patient')) $('#patient').onclick = () => { role = 'patient'; render(); };
   if (page === 'profile' && selected) bindBooking(selected);
   if (page === 'find') {
     results();
@@ -157,6 +230,7 @@ function render() {
   document.title = `${$('h1')?.innerText.replaceAll('\\n',' ') || label('home')} · ${brand}`;
 }
 window.addEventListener('hashchange', () => {
+  role = 'patient';
   $('dialog').close();
   render();
   $('main').focus({preventScroll:true});

@@ -97,7 +97,49 @@ function patientSession({ id, providerId, start, status, approvedAt, summary, co
   if (status !== 'approved' || !approvedAt) return info;
   return structuredClone({ ...info, approvedAt, summary, completed });
 }
+// Scripted events for the demo call; no microphone or camera access.
+const therapy = [
+  ['client_said', ['Work worries make it harder to fall asleep.', 'القلق بشأن العمل يجعل النوم أصعب.']],
+  ['medication', ['You mentioned an existing sertraline prescription. No changes were discussed.', 'ذكرت أن لديك وصفة سابقة للسيرترالين. لم تناقشا أي تغيير.']],
+  ['next_steps', ['Write down one worry before bed for three nights.', 'دوّن أمرًا واحدًا يقلقك قبل النوم لثلاث ليالٍ.']],
+  ['next_steps', ['Bring your sleep diary to the next session.', 'أحضر مفكّرة نومك إلى الجلسة المقبلة.']],
+];
+const coaching = [
+  ['client_said', ['You want more confidence speaking up in meetings.', 'تريد أن تتحدّث بثقة أكبر في الاجتماعات.']],
+  ['client_said', ['Preparing one idea beforehand helped last week.', 'ساعدك تحضير فكرة واحدة مسبقًا في الأسبوع الماضي.']],
+  ['next_steps', ['Prepare one question before your next meeting.', 'حضّر سؤالًا واحدًا قبل اجتماعك القادم.']],
+  ['next_steps', ['Write down what went well afterwards.', 'دوّن ما سار على ما يرام بعد الاجتماع.']],
+];
+function notes(session, count) {
+  const coach = providers.find(p => p.id === session.providerId).type === 'coach';
+  const sections = { client_said: [], medication: [], next_steps: [] };
+  for (const [key, line] of (coach ? coaching : therapy).slice(0, count)) sections[key].push(line);
+  return structuredClone(sections);
+}
+const byId = id => records.find(s => s.id === id);
 export const api = {
+  begin(id, consent) {
+    const session = byId(id);
+    if (session?.status !== 'booked' || consent !== true) return false;
+    session.status = 'live';
+    session.startedAt = Date.now();
+    save();
+    return true;
+  },
+  live(id, role) {
+    const session = byId(id);
+    if (session?.status !== 'live') return null;
+    const seconds = Math.floor((Date.now() - session.startedAt) / 1000);
+    const sections = role === 'provider' ? notes(session, 1 + Math.floor(seconds / 3)) : null;
+    return { seconds, sections };
+  },
+  end(id) {
+    const session = byId(id);
+    if (session?.status !== 'live') return false;
+    session.status = 'review';
+    save();
+    return true;
+  },
   providers: () => providers,
   slots,
   sessions: () => records.map(patientSession),

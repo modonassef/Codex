@@ -105,3 +105,19 @@ select,textarea { width:100%; background:white; display:block; padding:11px 14px
   .time { font-size:.84rem }
   .join { width:100% }
 }
+.narrow { width:min(100%,660px); margin-inline:auto }
+.check { display:flex; gap:12px; align-items:center; background:var(--sage); border-radius:14px; min-height:50px; padding:16px; cursor:pointer; font-size:1rem }
+input[type=checkbox] { width:20px; height:20px; accent-color:var(--green); flex:none; margin:0 }
+.stage { background:#184638; border-radius:var(--radius); padding:var(--pad); color:white; align-items:center }
+.stage .between { width:100%; font-variant-numeric:tabular-nums }
+.stage .icon { vertical-align:middle; margin-inline-end:5px }
+.stage .portrait { width:clamp(100px,15vw,200px); margin-top:24px }
+#end { background:#ffe1d7; color:#7f3022; margin-top:22px }
+#end:hover { background:white }
+#live p { margin-top:6px }
+@media(max-width:760px) {
+  .stage { gap:10px }
+  .stage .portrait,#end { margin-top:0 }
+  .stage h2 { font-size:1.38rem }
+  .narrow h1 { font-size:1.85rem }
+}
