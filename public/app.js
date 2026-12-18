@@ -398,7 +398,7 @@ function controls() {
     $('#mute').onclick = () => r.recorder ? mute(r) : r.bus?.postMessage({mute:true});
   } else if (source) {
     box.textContent = source === 'done' ? t('Sample finished. End the call to continue.','Beispiel zu Ende. Beenden Sie das Gespräch, um fortzufahren.') :
-      source === 'sample' ? t('Playing sample call…','Beispielgespräch läuft…') : t('Connecting…','Verbindung wird hergestellt…');
+      source === 'sample' ? t('Playing sample call… The provider’s voice is AI-generated.','Beispielgespräch läuft… Die Stimme der Fachperson ist KI-generiert.') : t('Connecting…','Verbindung wird hergestellt…');
   } else {
     box.innerHTML = `<button class="btn" id="mic" ${config.ai ? '' : 'disabled'}>${t('Use microphone','Mikrofon verwenden')}</button>
       <button class="btn" id="sample">${t('Play sample call','Beispielgespräch abspielen')}</button>`;
@@ -446,7 +446,14 @@ async function playSample(r) {
     if (r !== room || r.source !== 'sample') return;
     if (line) {
       addCaption(r,line);
-      r.next = setTimeout(() => playSample(r),2500);
+      const next = delay => {
+        if (room === r && r.source === 'sample') r.next = setTimeout(() => playSample(r),delay);
+      };
+      if (!line.voice) return next(2500);
+      r.voice = new Audio(line.voice);
+      r.voice.onended = () => next(400);
+      // Without sound, keep going at reading speed.
+      r.voice.play().catch(() => next(2500));
     } else {
       r.source = 'done';
       announce(r);
@@ -463,6 +470,7 @@ async function playSample(r) {
 async function stopSource(r) {
   clearTimeout(r.next);
   r.source = null;
+  r.voice?.pause();
   try {
     await r.recorder?.stop();
     await r.pending;

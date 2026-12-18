@@ -40,7 +40,7 @@ A patient session:
 | Route | Body | Returns |
 |---|---|---|
 | `POST /api/sessions/:id/audio` | raw audio (`audio/webm` or `audio/mp4`) | `{ text }`, the words heard (may be empty). Use `recorder.js`, not this route |
-| `POST /api/sessions/:id/sample` | `{ locale: "en" or "de" }` | `{ line: { speaker: "patient" or "provider", text }, done }`. Adds the next line of a scripted sample call. `line` is `null` once it is finished |
+| `POST /api/sessions/:id/sample` | `{ locale: "en" or "de" }` | `{ line: { speaker: "patient" or "provider", text, voice }, done }`. `voice` is the address of the recorded AI voice for provider lines, otherwise `null`. Adds the next line of a scripted sample call. `line` is `null` once it is finished |
 
 ### `public/recorder.js` (written by Claude)
 ```js

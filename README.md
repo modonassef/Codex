@@ -37,7 +37,7 @@ Without an OpenAI key you can play the sample calls with prepared notes. For rea
 1. Open the app in two windows side by side: one in the Patient view, one in the Provider view.
    In the Provider view, sign in as the provider you will book, or join as a new one.
 2. As the patient, book a session, agree to the notes and join.
-3. Choose **Play sample call**, or **Use microphone** and act out a short session.
+3. Choose **Play sample call** (the provider speaks with a recorded AI voice; the patient's lines are captions only), or **Use microphone** and act out a short session.
 4. Watch the notes appear in the provider window, then end the call.
 5. As the provider, answer the open questions and approve.
 6. The summary appears in the patient window.

@@ -4,6 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openAccounts } from "./lib/accounts.js";
 import { UserError } from "./lib/errors.js";
+import { SAMPLE_CALLS, voiceClip } from "./lib/samples.js";
 import { openSessions } from "./lib/sessions.js";
 
 const MAX_JSON = 200_000;
@@ -18,6 +19,11 @@ const FILES = {
   ...Object.fromEntries(
     ["arabic-400", "arabic-600", "latin-400", "latin-600"].map((font) => [`/fonts/plex-${font}.woff2`, [`fonts/plex-${font}.woff2`, "font/woff2"]]),
   ),
+  ...Object.fromEntries(Object.entries(SAMPLE_CALLS).flatMap(([type, locales]) => Object.entries(locales).flatMap(([locale, { lines }]) =>
+    lines.flatMap(({ speaker }, index) => {
+      const path = voiceClip(type, locale, index);
+      return speaker === "provider" ? [[path, [path.slice(1), "audio/mpeg"]]] : [];
+    })))),
 };
 
 async function readBody(req, limit) {

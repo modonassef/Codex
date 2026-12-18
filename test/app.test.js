@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { checkDraft, findQuote, SECTIONS } from "../lib/draft.js";
-import { preparedDraft, SAMPLE_CALLS } from "../lib/samples.js";
+import { preparedDraft, SAMPLE_CALLS, voiceClip } from "../lib/samples.js";
 import { DE } from "../public/i18n.js";
 import { createApp } from "../server.js";
 
@@ -81,6 +81,20 @@ test("findQuote ignores case, spacing and curly quotes, but rejects invented quo
   assert.equal(findQuote("unhappy today", "happy"), null);
   assert.equal(findQuote("anything", null), null);
   assert.ok(findQuote("الشغل ضاغط عليه ومبينامش غير ٤ ساعات", "مبينامش غير ٤ ساعات"));
+});
+
+test("every provider line in the sample calls has a voice clip", async () => {
+  const url = await startApp({ dataFile: join(dir, "voice.json") });
+  for (const [type, locales] of Object.entries(SAMPLE_CALLS)) {
+    for (const [locale, { lines }] of Object.entries(locales)) {
+      for (const [index, { speaker }] of lines.entries()) {
+        const reply = await fetch(url + voiceClip(type, locale, index));
+        assert.equal(reply.status, speaker === "provider" ? 200 : 404);
+        if (speaker === "provider") assert.equal(reply.headers.get("content-type"), "audio/mpeg");
+        await reply.arrayBuffer();
+      }
+    }
+  }
 });
 
 test("every prepared note in the sample calls quotes words from that call", () => {
